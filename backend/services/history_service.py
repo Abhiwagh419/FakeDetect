@@ -1,6 +1,3 @@
-"""SQLite-backed detection history. Stores metadata only, not raw images
-(the Grad-CAM/original are kept as small artifact files on disk, referenced
-by path, so the DB stays lightweight)."""
 import sqlite3
 import json
 import os

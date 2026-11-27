@@ -1,3 +1,4 @@
+import io
 import os
 import traceback
 
@@ -19,10 +20,6 @@ CORS(app)
 history_service.init_db()
 
 
-# ---------------------------------------------------------------------------
-# Error handlers — never leak raw tracebacks to the client
-# ---------------------------------------------------------------------------
-
 @app.errorhandler(ValidationError)
 def handle_validation_error(err):
     return jsonify({"error": err.message}), err.status_code
@@ -37,15 +34,6 @@ def handle_too_large(err):
 def handle_unexpected(err):
     traceback.print_exc()
     return jsonify({"error": "Internal analysis error. Please try again."}), 500
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def _io(data: bytes):
-    import io
-    return io.BytesIO(data)
 
 
 def _read_and_validate_upload():
@@ -64,17 +52,13 @@ def _read_and_validate_upload():
     validate_signature(data)
 
     try:
-        img = Image.open(_io(data))
-        img.load()  # fully decode now to catch truncated/corrupted data early
+        img = Image.open(io.BytesIO(data))
+        img.load()  # decode fully so broken files fail here
     except Exception:
         raise ValidationError("Invalid or corrupted image file.", 400)
 
     return data, filename
 
-
-# ---------------------------------------------------------------------------
-# Core / legacy-compatible endpoints
-# ---------------------------------------------------------------------------
 
 @app.route("/api/health", methods=["GET"])
 def health():
@@ -87,10 +71,9 @@ def health():
 
 @app.route("/api/predict", methods=["POST"])
 def predict():
-    """Kept for backward compatibility with the original prototype."""
     data, filename = _read_and_validate_upload()
     normalize_domain = request.form.get("normalize_domain", "false").lower() == "true"
-    original_img = Image.open(_io(data)).convert("RGB")
+    original_img = Image.open(io.BytesIO(data)).convert("RGB")
     result = model_service.predict(original_img, normalize_domain=normalize_domain)
     return jsonify({
         "prediction": result["prediction"],
@@ -100,10 +83,6 @@ def predict():
         "domain_normalized": result["domain_normalized"],
     })
 
-
-# ---------------------------------------------------------------------------
-# Unified analysis
-# ---------------------------------------------------------------------------
 
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
@@ -118,8 +97,6 @@ def analyze():
 
 @app.route("/api/report", methods=["POST"])
 def create_report():
-    """Accepts either a fresh image upload (runs analysis then reports),
-    or an existing analysis_id (reuses stored analysis + artifacts)."""
     analysis_id = request.form.get("analysis_id")
 
     if analysis_id:
@@ -165,10 +142,6 @@ def get_report(analysis_id):
     )
 
 
-# ---------------------------------------------------------------------------
-# History
-# ---------------------------------------------------------------------------
-
 @app.route("/api/history", methods=["GET"])
 def get_history():
     prediction_filter = request.args.get("prediction")
@@ -194,18 +167,10 @@ def delete_history_item(analysis_id):
     return jsonify({"deleted": True, "analysis_id": analysis_id})
 
 
-# ---------------------------------------------------------------------------
-# Dashboard
-# ---------------------------------------------------------------------------
-
 @app.route("/api/dashboard", methods=["GET"])
 def dashboard():
     return jsonify(history_service.dashboard_stats())
 
-
-# ---------------------------------------------------------------------------
-# Model info
-# ---------------------------------------------------------------------------
 
 @app.route("/api/model-info", methods=["GET"])
 def model_info():

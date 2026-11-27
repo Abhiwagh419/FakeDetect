@@ -1,84 +1,46 @@
-# ============================================================
-# Python
-# ============================================================
-
+# python
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
-
-# Virtual environments
 venv/
 .venv/
 env/
-ENV/
-
-# Python tooling
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
+.coverage
+htmlcov/
 
-# ============================================================
-# Flask / Application
-# ============================================================
-
-instance/
+# runtime files created by the backend
+backend/data/
+backend/reports/
+*.sqlite
+*.sqlite3
+*.db
 *.log
-
-# Temporary uploads
+instance/
 uploads/
 temp/
 tmp/
 
-# Generated reports
-reports/generated/
+# training (datasets and checkpoints are downloaded/generated locally)
+checkpoints/
+cifake-real-and-ai-generated-synthetic-images/
+real-vs-ai-generated-faces-dataset/
+ai-vs-human-generated-dataset/
+ai-generated-images-vs-real-images/
 
-# Analysis artifacts (uploaded images + generated Grad-CAM overlays saved
-# by the app for History/Reports — user-generated at runtime, not source)
-backend/data/artifacts/
-
-# Local database
-*.sqlite
-*.sqlite3
-*.db
-
-# ============================================================
-# Node / React / Vite
-# ============================================================
-
+# node
 node_modules/
-frontend/node_modules/
-
 dist/
-frontend/dist/
-
 .vite/
 
-# ============================================================
-# Environment variables / secrets
-# ============================================================
-
+# env files
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
-# ============================================================
-# IDE / OS
-# ============================================================
-
+# editor / os
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
-
 .idea/
-
 .DS_Store
 Thumbs.db
-
-# ============================================================
-# Python generated files
-# ============================================================
-
-*.egg-info/

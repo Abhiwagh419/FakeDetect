@@ -15,9 +15,6 @@ class TestSecureFilename:
         assert secure_filename("../../etc/passwd") == "etcpasswd"
 
     def test_collapses_dot_dot_sequences(self):
-        # Defensive: the sanitized name must never contain a literal ".."
-        # even though this value isn't currently used to build a filesystem
-        # path (see docstring in validation.py).
         result = secure_filename("../../etc/passwd")
         assert ".." not in result
 
@@ -37,7 +34,7 @@ class TestSecureFilename:
 class TestValidateExtension:
     @pytest.mark.parametrize("filename", ["photo.jpg", "photo.jpeg", "photo.PNG", "photo.webp"])
     def test_allowed_extensions_pass(self, filename):
-        validate_extension(filename)  # should not raise
+        validate_extension(filename)
 
     def test_no_extension_rejected(self):
         with pytest.raises(ValidationError) as exc:
@@ -94,8 +91,6 @@ class TestValidateSignature:
         assert validate_signature(webp_bytes) == "webp"
 
     def test_spoofed_executable_rejected(self):
-        """An .exe renamed to look like an upload must still fail on
-        magic bytes, even if extension/MIME were spoofed upstream."""
         fake = b"MZ\x90\x00\x03\x00\x00\x00this is not an image"
         with pytest.raises(ValidationError) as exc:
             validate_signature(fake)
@@ -103,4 +98,4 @@ class TestValidateSignature:
 
     def test_truncated_file_rejected(self):
         with pytest.raises(ValidationError):
-            validate_signature(b"\xff\xd8")  # too short to match full JPEG marker context safely
+            validate_signature(b"\xff\xd8")

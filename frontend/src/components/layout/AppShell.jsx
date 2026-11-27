@@ -26,9 +26,7 @@ export default function AppShell({ children }) {
     );
     const el = activeItem && itemRefs.current[activeItem.to];
     if (el) {
-      // nav has position:relative, so el.offsetTop is already relative to
-      // nav itself — the indicator (also positioned relative to nav) can
-      // use it directly.
+      // nav is position:relative so offsetTop is already relative to it
       setIndicatorStyle({
         transform: `translateY(${el.offsetTop}px)`,
         opacity: 1,
@@ -38,7 +36,7 @@ export default function AppShell({ children }) {
 
   return (
     <div className="min-h-screen flex">
-      {/* Mobile top bar */}
+      {/* mobile top bar */}
       <div className="lg:hidden fixed top-0 inset-x-0 h-14 border-b hairline bg-white/95 backdrop-blur z-30 flex items-center justify-between px-4">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-[var(--accent-dim)] border border-[var(--accent)]/25 flex items-center justify-center">
@@ -55,7 +53,7 @@ export default function AppShell({ children }) {
         </button>
       </div>
 
-      {/* Mobile drawer backdrop */}
+      {/* backdrop behind the mobile drawer */}
       {open && (
         <div
           className="lg:hidden fixed inset-0 bg-black/60 z-40"
@@ -114,7 +112,7 @@ export default function AppShell({ children }) {
 
         <div className="px-5 py-4 border-t hairline">
           <p className="text-[11px] text-[var(--text-faint)] leading-relaxed">
-            ResNet18 · CIFAKE dataset<br />
+            ResNet18 · 4 merged datasets<br />
             Local inference, no external API calls.
           </p>
         </div>

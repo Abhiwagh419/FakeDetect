@@ -13,22 +13,20 @@ from sklearn.metrics import classification_report, confusion_matrix
 from torch.utils.data import DataLoader
 from torchvision import datasets, models, transforms
 
-DATA_DIR = "./cifake-real-and-ai-generated-synthetic-images"   # CIFAKE lives here; everything else merges INTO this same tree
-BATCH_SIZE = 32          # reduced from 64 to stay safely within 6GB VRAM
+# CIFAKE is the base folder, the other datasets get copied into it
+DATA_DIR = "./cifake-real-and-ai-generated-synthetic-images"
+BATCH_SIZE = 32  # 6GB VRAM
 EPOCHS = 14
 LR = 1e-4
 IMG_SIZE = 224
-NUM_WORKERS = 4          # your local CPU is dedicated, not shared like Colab's — safe to raise
+NUM_WORKERS = 4
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-USE_AMP = DEVICE.type == "cuda"   # mixed precision — big win on your Ampere GPU
+USE_AMP = DEVICE.type == "cuda"
 
 CHECKPOINT_DIR = "./checkpoints"
 LOCAL_RESUME_PATH = os.path.join(CHECKPOINT_DIR, "resume_state.pt")
 BEST_MODEL_PATH = os.path.join(CHECKPOINT_DIR, "best_model.pt")
 
-# ============================================================
-# CONFIG — face dataset (same sources/counts as the Colab v4 run)
-# ============================================================
 FACE_REAL_DIRS = [
     "./real-vs-ai-generated-faces-dataset/data_source/data_source/ffhq",
 ]
@@ -44,14 +42,11 @@ FACE_FAKE_DIRS = [
 MAX_FACE_TRAIN_PER_CLASS = 20000
 MAX_FACE_TEST_PER_CLASS = 3000
 
-# ============================================================
-# CONFIG — nature/scene dataset (capped moderately, not maxed — see v5 notes)
-# ============================================================
 NATURE_CSV = "./ai-vs-human-generated-dataset/train.csv"
 NATURE_ROOT = "./ai-vs-human-generated-dataset"
-NATURE_REAL_LABEL = 0   # per dataset documentation: 0 = authentic/human-captured
-NATURE_FAKE_LABEL = 1   # per dataset documentation: 1 = AI-generated
-MAX_NATURE_TRAIN_PER_CLASS = 20000   # reduced from v4's 36,000 (full pool) — diminishing returns
+NATURE_REAL_LABEL = 0  # 0 = human-captured, 1 = AI-generated (per the dataset page)
+NATURE_FAKE_LABEL = 1
+MAX_NATURE_TRAIN_PER_CLASS = 20000
 MAX_NATURE_TEST_PER_CLASS = 3000
 
 MIX_REAL_DIRS = [
@@ -62,13 +57,9 @@ MIX_FAKE_DIRS = [
     "./ai-generated-images-vs-real-images/train/fake",
     "./ai-generated-images-vs-real-images/test/fake",
 ]
-MAX_MIX_TRAIN_PER_CLASS = 15000   # out of 24,000 available in train/ alone (30,000 pooled)
+MAX_MIX_TRAIN_PER_CLASS = 15000
 MAX_MIX_TEST_PER_CLASS = 3000
 
-
-# ============================================================
-# Dataset merging helpers
-# ============================================================
 
 def collect_images(dirs):
     files = []
@@ -83,10 +74,6 @@ def collect_images(dirs):
 
 
 def water_fill_quotas(dir_counts, total_target):
-    """Given {dir: available_count} and a total target, allocate quotas so
-    small directories get fully included and the remaining target is spread
-    evenly across the rest, instead of a big folder drowning out a small
-    but relevant one under naive pooled-random sampling."""
     quotas = {d: 0 for d in dir_counts}
     remaining_dirs = set(dir_counts)
     remaining_target = total_target
@@ -188,13 +175,7 @@ def merge_csv_labeled_into_cifake(csv_path, root_dir, fake_label, real_label,
               f"(from {len(paths)} total available)")
 
 
-# ============================================================
-# Custom augmentations
-# ============================================================
-
 class RandomResolutionJitter:
-    """Randomly degrade then restore resolution, so the model can't use
-    sharpness as a shortcut for REAL vs FAKE."""
 
     def __init__(self, p=0.6, min_size=24, max_size=200):
         self.p = p
@@ -236,9 +217,6 @@ class RandomGaussianBlur:
         radius = random.uniform(*self.radius_range)
         return img.filter(ImageFilter.GaussianBlur(radius=radius))
 
-# ============================================================
-# Train/eval loops (AMP-aware)
-# ============================================================
 
 def train_one_epoch(model, loader, optimizer, criterion, scaler, device, use_amp):
     model.train()
@@ -280,14 +258,6 @@ def evaluate(model, loader, criterion, device, use_amp):
 
 
 def safe_image_loader(path):
-    """Wraps the default image loader so a single corrupt/truncated file
-    (unavoidable at this scale — 210,000 images pulled from 4 different
-    web-scraped datasets) can't crash the entire training run. On failure,
-    logs which file it was and substitutes a neutral gray placeholder
-    instead — with only a handful of bad files out of 210k, this has no
-    measurable effect on training. You can optionally go clean up the
-    flagged files later for a fully pristine dataset, but it isn't
-    necessary for training to succeed."""
     try:
         with open(path, "rb") as f:
             img = Image.open(f)
@@ -300,8 +270,8 @@ def safe_image_loader(path):
 def main():
     print(f"Using device: {DEVICE}")
     if DEVICE.type != "cuda":
-        print("WARNING: CUDA not detected — check your PyTorch install (see SETUP step 2) "
-              "and that `nvidia-smi` works in this terminal. Training on CPU would take days, not hours.")
+        print("WARNING: CUDA not detected, check your PyTorch install and nvidia-smi. "
+              "Training on CPU will take days.")
     else:
         print(f"GPU: {torch.cuda.get_device_name(0)} | Mixed precision (AMP): {USE_AMP}")
 
@@ -360,7 +330,6 @@ def main():
     scheduler = optim.lr_scheduler.StepLR(optimizer, step_size=4, gamma=0.5)
     scaler = torch.cuda.amp.GradScaler(enabled=USE_AMP)
 
-    # ---- Resume support (local safety net against reboots/Ctrl+C) ----
     start_epoch = 0
     best_acc = 0.0
     if os.path.exists(LOCAL_RESUME_PATH):
@@ -397,8 +366,6 @@ def main():
             }, BEST_MODEL_PATH)
             print(f"  -> New best model saved to {BEST_MODEL_PATH} (val_acc={val_acc:.4f})")
 
-        # Save full resume state every epoch (not just on improvement), so
-        # an interruption after a non-improving epoch still resumes right.
         torch.save({
             "epoch": epoch,
             "model_state_dict": model.state_dict(),
@@ -414,10 +381,6 @@ def main():
     print("Confusion Matrix:")
     print(confusion_matrix(labels, preds))
 
+# the guard is needed on Windows because of the DataLoader workers
 if __name__ == "__main__":
-    # REQUIRED on Windows: DataLoader with num_workers > 0 spawns child
-    # processes that re-import this script. Without this guard, each child
-    # would re-run the whole script from the top, causing a crash or an
-    # infinite process-spawning loop. This is a Windows-specific quirk —
-    # Colab (Linux) never needed it.
     main()

@@ -15,8 +15,8 @@ def test_image_with_no_exif_reports_not_found():
 def test_image_with_basic_exif_is_detected():
     img = Image.new("RGB", (10, 10))
     exif = img.getexif()
-    exif[0x0110] = "Test Camera"  # Model
-    exif[0x010F] = "Test Make"    # Make
+    exif[0x0110] = "Test Camera"
+    exif[0x010F] = "Test Make"
     meta = extract_exif(img)
 
     assert meta["field_count"] >= 2
@@ -26,14 +26,11 @@ def test_image_with_basic_exif_is_detected():
 
 
 def test_gps_ifd_tags_are_named_not_numeric():
-    """Regression test: GPS sub-IFD tags must resolve through GPSTAGS, not
-    the main EXIF TAGS table, or they render as raw numeric keys like "2"
-    instead of "GPSLatitude"."""
     img = Image.new("RGB", (10, 10))
     exif = img.getexif()
     gps_ifd = exif.get_ifd(0x8825)
-    gps_ifd[1] = "N"                       # GPSLatitudeRef
-    gps_ifd[2] = (19.0, 4.0, 30.0)          # GPSLatitude
+    gps_ifd[1] = "N"
+    gps_ifd[2] = (19.0, 4.0, 30.0)
     exif[0x8825] = gps_ifd
 
     meta = extract_exif(img)
@@ -41,7 +38,6 @@ def test_gps_ifd_tags_are_named_not_numeric():
     assert meta["gps_present"] is True
     assert "GPSLatitude" in meta["all_fields"]
     assert "GPSLatitudeRef" in meta["all_fields"]
-    # The old buggy behavior would have stored these under "1" and "2".
     assert "1" not in meta["all_fields"]
     assert "2" not in meta["all_fields"]
 

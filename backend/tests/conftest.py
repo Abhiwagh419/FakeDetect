@@ -1,11 +1,3 @@
-"""Shared fixtures for the FakeDetect backend test suite.
-
-Runs against the real trained checkpoint (backend/model/best_model.pt) and
-a real, temporary SQLite database — no mocking of the model or the DB.
-This is deliberate: for a forensics tool, "the model loads and produces a
-valid probability distribution" and "a saved analysis round-trips through
-SQLite correctly" are exactly the things worth testing for real.
-"""
 import io
 import os
 import sys
@@ -13,8 +5,6 @@ import sys
 import pytest
 from PIL import Image
 
-# Make `backend/` importable the same way app.py expects (config, services,
-# utils are imported as top-level packages, not backend.config etc.)
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
@@ -43,14 +33,11 @@ def webp_bytes():
 
 @pytest.fixture(scope="session")
 def large_jpeg_bytes():
-    """A bigger, more photo-realistic-sized JPEG for report/PDF tests."""
     return _image_bytes(size=(600, 400), color=(80, 120, 200), fmt="JPEG", quality=90)
 
 
 @pytest.fixture()
 def app(tmp_path, monkeypatch):
-    """Flask app wired to a temporary DB/artifacts/reports dir per test,
-    so tests never touch or pollute the developer's real backend/data/."""
     import config as cfg
 
     monkeypatch.setattr(cfg, "DB_PATH", str(tmp_path / "database.sqlite"))
@@ -59,8 +46,6 @@ def app(tmp_path, monkeypatch):
     os.makedirs(cfg.ARTIFACTS_DIR, exist_ok=True)
     os.makedirs(cfg.REPORTS_DIR, exist_ok=True)
 
-    # app.py and its services read these constants at import/call time via
-    # `from config import ...`, so patch the *consuming* modules too.
     import services.history_service as history_service
     import services.analysis_service as analysis_service
     import services.report_service as report_service
@@ -71,7 +56,7 @@ def app(tmp_path, monkeypatch):
 
     import importlib
     import app as flask_app_module
-    importlib.reload(flask_app_module)  # re-run init_db() against the patched DB_PATH
+    importlib.reload(flask_app_module)
 
     flask_app_module.app.config.update(TESTING=True)
     return flask_app_module.app

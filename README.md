@@ -1,132 +1,105 @@
-# FakeDetect — AI Image Detection & Digital Image Forensics Platform
+# FakeDetect
 
-FakeDetect classifies an uploaded image as **AI-generated** or a **real
-photograph** using a self-trained ResNet18 CNN, and surrounds that
-prediction with real, computed digital-forensics context: EXIF metadata,
-image statistics, cryptographic hashing, JPEG/ELA analysis, Grad-CAM
-explainability, and a downloadable professional PDF report.
+A web app that checks whether an image is AI-generated or a real photograph. The classifier is a ResNet18 fine-tuned from ImageNet weights, and around the prediction the app adds some basic image forensics: EXIF data, image statistics, file hashes, JPEG/ELA checks, a Grad-CAM heatmap and a downloadable PDF report.
 
-All inference and analysis happens locally. No third-party AI-detection API
-is used — the model was trained from scratch (transfer learning) on
-CIFAKE plus supplementary datasets covering human faces, nature/scenes, and
-a mix of Stable Diffusion, MidJourney, and DALL-E generated images, and
-does all the work on your machine.
+Everything runs locally. No external AI-detection API is used.
 
----
+Built as a final-year diploma project (Computer Engineering).
 
 ## Features
 
-- **AI-generated image detection** — ResNet18 binary classifier, softmax
-  probability output for FAKE / REAL
-- **Grad-CAM explainability** — visual heatmap of the regions that most
-  influenced the model's decision
-- **Image information** — format, MIME type, resolution, aspect ratio,
-  megapixels, color mode, channels
-- **Image statistics** — brightness, contrast, sharpness estimate, noise
-  estimate, average RGB, all computed from actual pixel data (NumPy)
-- **Color histogram** — RGB + luminance distribution, dominant colors
-- **EXIF metadata extraction** — camera make/model, timestamps, GPS
-  presence, and more, when present; absence is reported as absence, never
-  interpreted as a detection signal
-- **File integrity hashing** — SHA-256 and MD5 of the uploaded file
-- **JPEG / ELA forensics** — progressive-encoding and quantization-table
-  inspection; Error Level Analysis visualization for JPEGs
-- **Professional PDF report** — 6-page ReportLab report containing the
-  actual uploaded image, the actual Grad-CAM image, full forensic detail,
-  and the model's technical/evaluation summary
-- **Detection history** — SQLite-backed, searchable and filterable
-- **Dashboard** — totals, FAKE/REAL distribution, activity over time
-- **Model information page** — architecture, dataset, training procedure,
-  confusion matrix, precision/recall/F1 (for academic evaluation)
-- **Downloadable artifacts** — PDF report, Grad-CAM image, analysis JSON
+- AI-generated vs. real classification with FAKE / REAL probabilities
+- Grad-CAM heatmap showing which regions influenced the prediction
+- Image info (format, resolution, aspect ratio, megapixels, colour mode)
+- Image statistics from the pixel data: brightness, contrast, sharpness and noise estimates, average RGB
+- RGB colour histogram and dominant colours
+- EXIF extraction (camera, timestamps, GPS present or not)
+- SHA-256 and MD5 of the uploaded file
+- JPEG quantization info and Error Level Analysis (ELA) for JPEG files
+- 6-page PDF report (ReportLab)
+- History of past analyses (SQLite) with search and filter, plus a dashboard with totals and charts
+- Model page with architecture, dataset and evaluation numbers
+- Downloads: PDF report, Grad-CAM image, analysis JSON
 
----
+## Tech stack
 
-## Architecture
+- **Frontend:** React 19, Vite, Tailwind CSS v4, react-router-dom, recharts, lucide-react
+- **Backend:** Flask, PyTorch / torchvision, Pillow, NumPy, ReportLab, SQLite
+- **Model training:** PyTorch on a local GPU (see `train_local.py`)
+
+## Project structure
 
 ```
-frontend/ (React + Vite + Tailwind CSS)
-   │  fetch() via src/services/api.js
-   ▼
-backend/ (Flask)
-   ├── app.py                  routes only — thin controller layer
-   ├── config.py                paths, constants, static model metrics
-   ├── services/
-   │   ├── model_service.py     loads best_model.pt, runs inference + Grad-CAM
-   │   ├── analysis_service.py  orchestrates a full analysis, persists artifacts
-   │   ├── image_analysis.py    image info + statistics + histogram (NumPy/Pillow)
-   │   ├── metadata_service.py  EXIF extraction
-   │   ├── forensic_service.py  JPEG inspection + Error Level Analysis
-   │   ├── report_service.py    PDF report generation (ReportLab)
-   │   └── history_service.py   SQLite persistence
-   ├── utils/
-   │   ├── hashing.py           SHA-256 / MD5 / analysis ID generation
-   │   └── validation.py        extension/size/signature validation
-   ├── model/best_model.pt      trained checkpoint (not modified by this project)
-   ├── data/
-   │   ├── database.sqlite      history database
-   │   └── artifacts/<id>/      original + Grad-CAM PNGs, kept for report regeneration
-   └── reports/                 generated PDF reports
+frontend/                React app
+  src/pages/             Dashboard, Analyze, History, Reports, Model
+  src/components/        analyze/, common/, layout/
+  src/services/api.js    all calls to the backend
+backend/
+  app.py                 Flask routes
+  config.py              paths, limits, model metrics
+  services/
+    model_service.py     loads the checkpoint, prediction + Grad-CAM
+    analysis_service.py  runs the full analysis and saves the images
+    image_analysis.py    image info, statistics, histogram
+    metadata_service.py  EXIF
+    forensic_service.py  JPEG info + ELA
+    report_service.py    PDF report
+    history_service.py   SQLite history and dashboard queries
+  utils/                 hashing, upload validation
+  model/
+    best_model.pt        checkpoint used by the app (v5)
+    best_model_v3.pt     older v3 checkpoint, kept for reference, not loaded
+  tests/                 pytest suite
+train_local.py           training script
+TRAINING_LOG.md          notes on the model versions I tried
 ```
 
-The original single-file prototype (`app.py` with `/api/predict` and
-`/api/health`) has been refactored into this service-oriented structure.
-`/api/predict` and `/api/health` still work exactly as before — nothing
-that was already working was broken in the process.
+At runtime the backend also creates `backend/data/` (SQLite database and saved images) and `backend/reports/` (generated PDFs). Both are git-ignored.
 
----
-
-## Machine Learning Model
+## Model
 
 | | |
 |---|---|
-| Architecture | ResNet18 (ImageNet-pretrained; `layer3` + `layer4` + final classifier fine-tuned) |
-| Task | Binary classification — FAKE (AI-generated) vs. REAL |
-| Datasets | [CIFAKE](https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images) (objects/animals/vehicles) + [real-vs-AI-generated faces](https://www.kaggle.com/datasets/philosopher0808/real-vs-ai-generated-faces-dataset) (FFHQ real faces vs. Stable Diffusion / StyleGAN / SFHQ / faceswap fakes) + [AI-vs-human-generated](https://www.kaggle.com/datasets/alessandrasala79/ai-vs-human-generated-dataset) (nature/scenes/portraits) + [AI-generated-images-vs-real-images](https://www.kaggle.com/datasets/tristanzhang32/ai-generated-images-vs-real-images) (Stable Diffusion / MidJourney / DALL-E mix vs. Pexels/Unsplash/WikiArt real photos) — merged, so the model covers objects, people, nature/scenes, and modern-generator output |
-| Training samples | 210,000 (105,000 REAL / 105,000 FAKE) |
-| Test samples | 38,000 (19,000 REAL / 19,000 FAKE) |
-| Epochs | 14, trained locally on an NVIDIA RTX 3050 Laptop GPU (6GB VRAM), ~7h32m total |
-| Best validation accuracy | 96.35% (epoch 13 — the deployed checkpoint) |
-| Test accuracy | 96.26% (epoch 14 evaluation pass) |
+| Architecture | ResNet18, ImageNet-pretrained. `layer3`, `layer4` and the final layer are fine-tuned, the rest is frozen |
+| Task | Binary classification: FAKE (AI-generated) vs. REAL |
+| Training data | 210,000 images (105,000 per class), merged from four Kaggle datasets (below) |
+| Test data | 38,000 images (19,000 per class) |
+| Training | 14 epochs, about 7h32m on an RTX 3050 Laptop GPU (6 GB) |
+| Best validation accuracy | 96.35% (epoch 13, the saved checkpoint) |
+| Final test accuracy | 96.26% (epoch 14 weights) |
 
-Training also uses resolution/sharpness and JPEG-compression augmentation
-(see `train_local_v5.py`) so the model isn't biased toward flagging
-genuinely sharp, high-resolution real photos as FAKE — a known failure
-mode of CIFAKE-only models, whose native images are only 32×32px. Sampling
-across the three supplementary datasets is deliberately capped below their
-full available size rather than maximized, based on evidence from this
-project's own iteration history that maximizing training volume does not
-reliably improve real-world detection quality and can bias the model
-toward unrepresentative visual styles (e.g. professional stock photography
-as "REAL").
+Datasets:
 
-**Confusion matrix (test set):**
+- [CIFAKE](https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images): objects, animals, vehicles
+- [Real vs AI generated faces](https://www.kaggle.com/datasets/philosopher0808/real-vs-ai-generated-faces-dataset): human faces
+- [AI vs human generated](https://www.kaggle.com/datasets/alessandrasala79/ai-vs-human-generated-dataset): nature and scenes
+- [AI-generated images vs real images](https://www.kaggle.com/datasets/tristanzhang32/ai-generated-images-vs-real-images): Stable Diffusion / MidJourney / DALL-E mix
+
+Because CIFAKE images are only 32x32, the training script adds resolution jitter, JPEG compression and blur augmentation so the model does not learn "sharp image = FAKE". The sampling from the three extra datasets is capped on purpose; `TRAINING_LOG.md` explains why.
+
+**Confusion matrix (test set)**
 
 |              | Predicted FAKE | Predicted REAL |
-|--------------|-----------------|-----------------|
-| Actual FAKE  | 18,300          | 700             |
-| Actual REAL  | 723             | 18,277          |
-
-**Classification report:**
+|--------------|---------------:|---------------:|
+| Actual FAKE  | 18,300         | 700            |
+| Actual REAL  | 723            | 18,277         |
 
 | Class | Precision | Recall | F1 |
 |-------|-----------|--------|----|
 | FAKE  | 0.96      | 0.96   | 0.96 |
 | REAL  | 0.96      | 0.96   | 0.96 |
 
-These figures are static, reported training results (from
-`train_local_v5.py`) and are surfaced as-is in the app and PDF report —
-they are not recomputed at runtime.
+Note: the same 38,000-image split was used both for per-epoch validation (to pick the best checkpoint) and for the final report, so there is no separate untouched test set. The classification report and confusion matrix come from the epoch 14 weights, not the saved epoch 13 checkpoint. These numbers are stored in `backend/config.py` and shown as-is in the app and PDF, they are not recomputed at runtime.
 
-### Engineering principle: no invented metrics
+### Retraining
 
-Every number shown in the UI or PDF corresponds to an actual calculation
-or a known model output. The app never claims that missing EXIF data or
-an ELA visualization "proves" AI generation — these are documented as
-supplementary, non-definitive signals throughout the UI, PDF report, and
-JSON export.
+`train_local.py` merges the four datasets into the CIFAKE folder structure, trains, and saves the best checkpoint to `checkpoints/best_model.pt`. To use a new checkpoint, copy it to `backend/model/best_model.pt` and update the numbers in `backend/config.py`.
 
----
+1. Download the four datasets and extract them next to `train_local.py` (folder names are at the top of the script).
+2. Install a CUDA build of PyTorch, plus `pip install pandas scikit-learn`.
+3. `python train_local.py`
+
+The script saves its full state after every epoch and resumes automatically if it is interrupted.
 
 ## Setup
 
@@ -138,21 +111,20 @@ python -m venv venv
 
 # Windows PowerShell
 .\venv\Scripts\Activate.ps1
-# macOS/Linux
+# macOS / Linux
 source venv/bin/activate
 
 pip install -r requirements.txt
 python app.py
 ```
 
-The backend starts on `http://localhost:5000`. Verify with:
+Runs on `http://localhost:5000`. Check it with:
+
 ```bash
 curl http://localhost:5000/api/health
 ```
 
-The trained checkpoint must be present at `backend/model/best_model.pt`
-(already included in this repository — it is not retrained or modified by
-this refactor).
+`requirements.txt` installs the CPU build of PyTorch.
 
 ### Frontend
 
@@ -162,69 +134,34 @@ npm install
 npm run dev
 ```
 
-The frontend starts on `http://localhost:5173`.
+Runs on `http://localhost:5173`. If the backend is somewhere other than `localhost:5000`, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL`.
 
-### Environment variables
-
-Copy `frontend/.env.example` to `frontend/.env` and adjust if the backend
-runs somewhere other than `localhost:5000`:
-
-```
-VITE_API_URL=http://localhost:5000
-```
-
----
-
-## API Reference
+## API
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/health` | Backend + model status |
-| POST | `/api/predict` | Legacy prediction-only endpoint (kept for compatibility) |
-| POST | `/api/analyze` | Full unified analysis — prediction, image info, statistics, EXIF, hash, JPEG/ELA forensics, Grad-CAM. Saves to history. |
-| POST | `/api/report` | Generates a PDF report. Accepts either an `image` file (analyzes fresh) or an `analysis_id` (reuses a stored analysis). Returns the PDF as a download. |
-| GET | `/api/report/<analysis_id>` | Re-downloads (or regenerates) the PDF for a stored analysis. |
-| GET | `/api/history` | Lists stored analyses. Query params: `prediction` (FAKE/REAL), `search` (filename), `limit`. |
-| GET | `/api/history/<analysis_id>` | Full stored analysis by ID. |
-| DELETE | `/api/history/<analysis_id>` | Deletes a stored analysis. |
-| GET | `/api/dashboard` | Aggregate stats: totals, FAKE/REAL split, average probability, recent analyses, activity timeline. |
-| GET | `/api/model-info` | Static model architecture/dataset/metrics. |
+| GET | `/api/health` | Status, class names, device |
+| POST | `/api/predict` | Prediction + Grad-CAM only (the original endpoint) |
+| POST | `/api/analyze` | Full analysis, saved to history |
+| POST | `/api/report` | PDF report. Send either an `image` file or an `analysis_id` |
+| GET | `/api/report/<analysis_id>` | Download (or regenerate) the PDF for a saved analysis |
+| GET | `/api/history` | List analyses. Query params: `prediction` (FAKE/REAL), `search` (filename), `limit` |
+| GET | `/api/history/<analysis_id>` | One saved analysis |
+| DELETE | `/api/history/<analysis_id>` | Delete a saved analysis |
+| GET | `/api/dashboard` | Totals, FAKE/REAL split, average probability, recent items, timeline |
+| GET | `/api/model-info` | Model details and metrics |
 
-**Error responses** use plain JSON (`{"error": "..."}`) with correct HTTP
-status codes (400 invalid request, 404 not found, 413 file too large, 415
-unsupported media type, 500 internal analysis error) and never expose raw
-Python tracebacks.
+`/api/predict` and `/api/analyze` take the image as the multipart field `image`, and an optional form field `normalize_domain=true` (see Known limitations). The confidence tier in the response is `HIGH_MODEL_CONFIDENCE` at 90% or above, `MODERATE_MODEL_CONFIDENCE` at 70% or above, otherwise `LOWER_MODEL_CONFIDENCE`.
 
-**Example `/api/analyze` response shape** (trimmed):
-```json
-{
-  "analysis_id": "FD-20260811-1A8BF041",
-  "filename": "example.jpg",
-  "prediction": "FAKE",
-  "fake_probability": 99.61,
-  "real_probability": 0.39,
-  "model_confidence_tier": "HIGH_MODEL_CONFIDENCE",
-  "image": { "format": "JPEG", "width": 1920, "height": 1080, "...": "..." },
-  "statistics": { "brightness": { "...": "..." }, "...": "..." },
-  "histogram": { "r": [...], "g": [...], "b": [...], "dominant_colors": [...] },
-  "metadata": { "availability": "NOT_FOUND", "...": "..." },
-  "hash": { "sha256": "...", "md5": "..." },
-  "jpeg_forensics": { "...": "..." },
-  "ela": { "image_b64": "...", "...": "..." },
-  "gradcam": { "image_b64": "...", "note": "..." },
-  "model": { "architecture": "ResNet18", "test_accuracy": 0.9626, "...": "..." }
-}
-```
-
----
+Errors come back as `{"error": "..."}` with status 400 (bad request), 404 (not found), 413 (too large), 415 (unsupported type) or 500. Tracebacks are only printed in the server console.
 
 ## Database
 
-SQLite, single table (`backend/data/database.sqlite`):
+One SQLite table in `backend/data/database.sqlite`:
 
 ```sql
 CREATE TABLE history (
-    id TEXT PRIMARY KEY,        
+    id TEXT PRIMARY KEY,
     filename TEXT NOT NULL,
     created_at TEXT NOT NULL,
     prediction TEXT NOT NULL,
@@ -235,113 +172,45 @@ CREATE TABLE history (
     height INTEGER,
     file_size INTEGER,
     report_available INTEGER DEFAULT 0,
-    analysis_json TEXT NOT NULL     
+    analysis_json TEXT NOT NULL
 );
 ```
 
-Raw images are **not** stored in the database. The original image and its
-Grad-CAM overlay are saved as small PNGs under
-`backend/data/artifacts/<analysis_id>/`, referenced by path, so PDF
-reports can be regenerated later without re-uploading.
+Images are not stored in the database. The original and the Grad-CAM overlay are saved as PNGs in `backend/data/artifacts/<analysis_id>/`, so reports can be regenerated later.
 
----
+## Upload validation
 
-## Validation & Security
+- Extensions: jpg, jpeg, png, webp
+- Max size: 15 MB
+- The file signature (magic bytes) is checked. The browser's MIME type is only a soft check
+- The image is fully decoded before analysis, so corrupted files return a 400 instead of crashing
+- Filenames are sanitised
 
-- Allowed extensions: `jpg`, `jpeg`, `png`, `webp`
-- Maximum upload size: 15 MB
-- Magic-byte file-signature verification (the authoritative check — client-
-  supplied MIME types are treated as an untrustworthy, soft signal only,
-  since they're easily generic or wrong)
-- Full image decode (`Image.load()`) before analysis, so truncated/corrupted
-  files fail cleanly with 400 rather than crashing mid-analysis
-- Secure filename sanitization
-- No raw Python tracebacks are ever returned to the client
+## Tests
 
----
-
-## Frontend
-
-React + Vite + Tailwind CSS v4, `react-router-dom` for navigation,
-`recharts` for charts, `lucide-react` for icons.
-
-```
-frontend/src/
-  services/api.js       centralized API client (VITE_API_URL configurable)
-  components/
-    layout/AppShell.jsx  responsive sidebar/drawer navigation
-    common/               Card, KeyValueRow, ProbabilityBar, StatusBadge, Spinner
-    analyze/               UploadZone, DetectionResult, ImageDetailsCard,
-                            StatisticsCard, HistogramCard, MetadataCard,
-                            GradCamCard, ForensicsCard, ForensicSummaryCard
-  pages/
-    Dashboard.jsx  Analyze.jsx  History.jsx  Reports.jsx  Model.jsx
+```bash
+cd backend
+pip install pytest pytest-cov
+pytest
 ```
 
-Design: dark, glass-panel forensic aesthetic with a cyan accent, Space
-Grotesk/Inter/JetBrains Mono type system, and a signature scan-frame
-corner-bracket motif (with an animated scan sweep during analysis) that
-ties the visual language to the "image forensics" theme. The sidebar
-collapses to a slide-out drawer with a hamburger toggle below the `lg`
-breakpoint.
+85 tests covering validation, hashing, image analysis, EXIF, ELA, model inference and Grad-CAM, the history database, and every API route (see `backend/tests/README.md`). They load the real checkpoint and use a temporary database, so they take a little while on CPU. For coverage: `pytest --cov=services --cov=utils`.
 
----
-
-## Testing performed
-
-Verified against a live running backend + frontend:
-
-- `/api/health`, `/api/predict` (legacy), `/api/analyze` on JPEG, PNG, and WEBP
-- PDF report generation — all 6 pages rendered to images and visually
-  inspected (cover, image info, detection, Grad-CAM, forensics, technical
-  summary)
-- History create/list/search/filter/view/delete
-- Dashboard aggregate stats and charts
-- Error paths: no file, unsupported extension, bad file signature,
-  truncated/corrupted image, oversized file (>15 MB), multiple consecutive
-  analyses
-- Full UI flow via Playwright: file upload → run detection → all result
-  cards render → generate PDF report → downloads a valid multi-page PDF;
-  history detail modal; mobile drawer navigation
-- Desktop (1440px) and mobile (390px) viewports
-- Real-world verification against images generated with ChatGPT's image
-  tool: 5/5 AI-generated face images correctly classified FAKE (91–97%
-  confidence); 2/2 AI-generated nature/landscape images still
-  misclassified REAL (95%+ confidence) — see Known limitations below
+The frontend has no automated tests.
 
 ## Known limitations
 
-- The classifier is trained on the datasets listed above; it may not
-  generalize to generative models or image pipelines outside that
-  training distribution.
-- **Verified working:** real-world testing confirms reliable detection of
-  AI-generated **face** images from modern proprietary generators (e.g.
-  ChatGPT's image tool) — every test case attempted was correctly
-  classified FAKE with 91–97% confidence.
-- **Known open limitation:** AI-generated **nature/landscape** images from
-  the same modern generators may still be misclassified as REAL — this
-  was observed directly in testing and is not yet resolved. Closing it
-  would likely require a dataset that combines both nature/landscape
-  content and modern-generator coverage together, which none of the
-  current training sources provide in combination.
-- Sharpness and noise statistics are heuristic estimates (Laplacian
-  variance / high-frequency residual), not calibrated, standardized image-
-  quality scores.
-- ELA and JPEG-encoding characteristics are forensic visualization aids,
-  not proof of manipulation.
-- EXIF absence is common for images that have simply been re-saved,
-  screenshotted, or stripped by a messaging app — it is not, by itself,
-  evidence of AI generation.
-- The Flask dev server is used for local/academic evaluation; a production
-  deployment should sit behind a WSGI server (gunicorn/waitress) and a
-  reverse proxy.
+- The model only knows the generators and image types in its training data. It can fail on images from other generators.
+- In my own informal check with ChatGPT-generated images (a small sample), 5 of 5 faces were classified FAKE (91-97% confidence), but 2 of 2 landscapes were classified REAL (95%+). Nature images from newer generators are not handled well yet.
+- The Analyze page has an experimental "resolution-normalized inference" checkbox (on by default). It shrinks the image to 32x32 before classifying. It was added early on, before the training augmentation fix, and its effect on the current model has not been measured separately.
+- Sharpness and noise are simple heuristics (Laplacian variance, high-frequency residual), not calibrated quality scores.
+- ELA and JPEG details are visual aids, not proof of manipulation. Missing EXIF is common for screenshots and re-saved images and says nothing about AI generation by itself.
+- The backend uses the Flask development server. `gunicorn` is in `requirements.txt` for running it properly.
 
-## Future improvements
+## Future work
 
-- Batch analysis of multiple images at once
-- User accounts / multi-tenant history
-- Configurable confidence-tier thresholds
-- Additional forensic signals (e.g. PRNU, copy-move detection)
-- Async/background report generation for very large images
-- A combined nature-and-modern-generator dataset to close the remaining
-  nature/landscape detection gap documented above
+- Batch upload
+- User accounts
+- Configurable confidence thresholds
+- More forensic signals (PRNU, copy-move detection)
+- A dataset covering nature images from modern generators

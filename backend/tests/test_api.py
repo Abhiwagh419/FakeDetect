@@ -33,8 +33,6 @@ def test_analyze_with_bad_extension_returns_415(client):
 
 
 def test_analyze_with_spoofed_signature_returns_415(client):
-    """A file named photo.jpg whose bytes don't match a real JPEG magic
-    number must still be rejected — extension alone is not trusted."""
     fake_bytes = b"MZ\x90\x00\x03\x00\x00\x00" + b"\x00" * 100
     data = {"image": (io.BytesIO(fake_bytes), "photo.jpg")}
     res = client.post("/api/analyze", data=data, content_type="multipart/form-data")
@@ -48,7 +46,7 @@ def test_analyze_with_valid_png_returns_full_result(client, png_bytes):
 
     body = res.get_json()
     assert body["prediction"] in ("FAKE", "REAL")
-    assert "artifacts" not in body  # internal disk paths must never leak to the client
+    assert "artifacts" not in body
     assert "analysis_id" in body
     assert "gradcam" in body and "image_b64" in body["gradcam"]
 
@@ -137,7 +135,6 @@ def test_get_report_by_id_regenerates_if_missing(client, png_bytes):
 
 
 def test_legacy_predict_endpoint_still_works(client, png_bytes):
-    """Backward-compat route referenced in the README — must keep working."""
     data = {"image": (io.BytesIO(png_bytes), "legacy.png")}
     res = client.post("/api/predict", data=data, content_type="multipart/form-data")
     assert res.status_code == 200

@@ -1,12 +1,4 @@
-import os
 from config import ALLOWED_EXTENSIONS, ALLOWED_MIME_TYPES, MAX_UPLOAD_BYTES
-
-# Magic-byte signatures for quick file-type sanity checks.
-_SIGNATURES = {
-    b"\xff\xd8\xff": "jpeg",
-    b"\x89PNG\r\n\x1a\n": "png",
-    b"RIFF": "webp",  # WEBP: RIFF....WEBP, checked further below
-}
 
 
 class ValidationError(Exception):
@@ -17,15 +9,6 @@ class ValidationError(Exception):
 
 
 def secure_filename(filename: str) -> str:
-    """Minimal, dependency-free safe-filename sanitizer.
-
-    This value is only ever used as a display/DB string (uploaded bytes are
-    always written to disk under a generated analysis_id with fixed names
-    like original.png — never under the client-supplied filename), so there
-    is no path-traversal risk today. Repeated dots are still collapsed
-    defensively so the "sanitized" name never contains a literal ".."
-    sequence, in case this helper is ever reused somewhere that does build
-    a filesystem path from it."""
     keep = "-_. "
     cleaned = "".join(c for c in filename if c.isalnum() or c in keep).strip()
     cleaned = cleaned.replace(" ", "_")
@@ -48,11 +31,6 @@ def validate_extension(filename: str) -> str:
 
 
 def validate_mimetype(mimetype: str):
-    """Client-supplied MIME types (from the browser/HTTP client) are easily
-    wrong or generic (e.g. 'application/octet-stream') and are not a
-    trustworthy signal on their own. We only use this as a soft check, and
-    rely on validate_signature() (real magic-byte inspection of the file
-    contents) as the authoritative check."""
     generic_types = {"application/octet-stream", "", None}
     if mimetype in generic_types:
         return
@@ -71,8 +49,6 @@ def validate_size(data: bytes):
 
 
 def validate_signature(data: bytes):
-    """Best-effort magic-byte check. Not a substitute for full decoding,
-    but catches obviously mislabeled/non-image files early."""
     if data[:3] == b"\xff\xd8\xff":
         return "jpeg"
     if data[:8] == b"\x89PNG\r\n\x1a\n":

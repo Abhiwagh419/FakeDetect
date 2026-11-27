@@ -74,10 +74,7 @@ body {
 .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
 .font-mono { font-family: var(--font-mono); }
 
-/* ---------------------------------------------------------------------- */
-/* Signature element: forensic scan-frame corner brackets, used around    */
-/* any image under analysis. Evokes a camera/scanner viewfinder.          */
-/* ---------------------------------------------------------------------- */
+/* corner brackets around the image being analysed */
 .scan-frame {
   position: relative;
   border-radius: var(--radius);
@@ -137,7 +134,7 @@ body {
   100% { top: 100%; }
 }
 
-/* Idle breathing while the frame waits for an image / result */
+/* idle pulse */
 .scan-frame.is-idle::before,
 .scan-frame.is-idle::after,
 .scan-frame.is-idle > .corner-tl,
@@ -149,8 +146,7 @@ body {
   50% { opacity: 1; }
 }
 
-/* Lock-on: corner brackets snap taut and flash the verdict color the
-   instant a result comes back — the page's signature moment. */
+/* corners snap in and flash the verdict colour when a result arrives */
 .scan-frame.lock-real::before,
 .scan-frame.lock-real::after,
 .scan-frame.lock-real > .corner-tl,
@@ -188,9 +184,6 @@ body {
   }
 }
 
-/* ---------------------------------------------------------------------- */
-/* Motion system: card entrance stagger + interactive hover-lift          */
-/* ---------------------------------------------------------------------- */
 .stagger-in {
   animation: stagger-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: calc(var(--stagger-index, 0) * 60ms);
@@ -221,7 +214,7 @@ body {
   [style*="verdict-pop"] { animation: none !important; }
 }
 
-/* Sliding active-nav indicator (Linear-style) */
+/* sliding highlight behind the active nav item */
 .nav-indicator {
   position: absolute;
   top: 0;
@@ -234,9 +227,6 @@ body {
   z-index: 0;
 }
 
-/* ---------------------------------------------------------------------- */
-/* Reusable surfaces */
-/* ---------------------------------------------------------------------- */
 .glass-panel {
   background: var(--panel);
   border: 1px solid var(--border);

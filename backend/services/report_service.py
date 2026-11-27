@@ -1,6 +1,3 @@
-"""Generates a professional multi-page PDF forensic report using ReportLab.
-Includes the actual uploaded image and the actual Grad-CAM image, scaled
-to fit while preserving aspect ratio."""
 import os
 from datetime import datetime, timezone
 
@@ -72,7 +69,6 @@ def _kv_table(rows, col_widths=(45 * mm, 100 * mm)):
 
 
 def generate_report(analysis: dict) -> str:
-    """Builds the PDF and returns the output file path."""
     analysis_id = analysis["analysis_id"]
     out_path = os.path.join(REPORTS_DIR, f"{analysis_id}.pdf")
 

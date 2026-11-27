@@ -4,8 +4,6 @@ from utils.hashing import generate_analysis_id, md5_bytes, sha256_bytes
 
 
 def test_sha256_matches_known_vector():
-    # sha256("") is a fixed, well-known value — a good sanity check that
-    # we're hashing raw bytes correctly and not, say, a str() of the bytes.
     assert sha256_bytes(b"") == (
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )

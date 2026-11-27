@@ -1,4 +1,3 @@
-"""Central configuration for the FakeDetect backend."""
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -29,8 +28,8 @@ MODEL_INFO = {
     "test_fake": 19000,
     "epochs": 14,
     "training_hardware": "Local NVIDIA RTX 3050 Laptop GPU (6GB VRAM), ~7h32m",
-    "best_val_accuracy": 0.9635,   
-    "test_accuracy": 0.9626,    
+    "best_val_accuracy": 0.9635,
+    "test_accuracy": 0.9626,
     "confusion_matrix": {
         "labels": ["FAKE", "REAL"],
         "matrix": [[18300, 700], [723, 18277]],

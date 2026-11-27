@@ -1,6 +1,3 @@
-"""Exercises the actual trained checkpoint. Slower than the other service
-tests (loads a real ResNet18 + does real forward/backward passes) but this
-is the core of the project — it deserves a real, unmocked test."""
 import io
 
 import pytest
@@ -30,7 +27,7 @@ def test_predict_returns_well_formed_result(sample_image):
 def test_probabilities_sum_to_100(sample_image):
     result = model_service.predict(sample_image)
     total = sum(result["probabilities"].values())
-    assert abs(total - 100.0) < 0.5  # rounding tolerance
+    assert abs(total - 100.0) < 0.5
 
 
 def test_confidence_matches_predicted_class_probability(sample_image):
@@ -58,9 +55,6 @@ def test_domain_normalize_downsamples_and_upsamples_correctly(sample_image):
 
 
 def test_predict_is_deterministic_in_eval_mode(sample_image):
-    """Same input, same weights, eval mode (no dropout/batchnorm updates)
-    -> repeated calls must agree, otherwise something is train()-mode or
-    non-deterministic in a way that would make demo results flaky."""
     r1 = model_service.predict(sample_image)
     r2 = model_service.predict(sample_image)
     assert r1["prediction"] == r2["prediction"]

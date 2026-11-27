@@ -1,8 +1,3 @@
-"""Computes real image information and statistics from the uploaded file.
-
-Every value here is derived directly from the actual image bytes/pixels —
-no placeholder or hardcoded figures.
-"""
 import numpy as np
 from PIL import Image
 
@@ -49,27 +44,19 @@ def _aspect_ratio_readable(width, height):
 
 
 def compute_statistics(img: Image.Image):
-    """Real, computed statistics from actual pixel data. Values labeled as
-    estimates where they are heuristic (sharpness, noise), and as direct
-    measurements where they are exact (brightness, contrast, histogram)."""
     rgb = np.array(img.convert("RGB"), dtype=np.float32)
     gray = np.array(img.convert("L"), dtype=np.float32)
 
-    # Brightness: mean luminance, 0-255 -> percentage
     brightness_mean = float(gray.mean())
     brightness_pct = round(brightness_mean / 255 * 100, 1)
 
-    # Contrast: standard deviation of luminance, normalized against a
-    # theoretical max std of 127.5 for an 8-bit channel.
     contrast_std = float(gray.std())
     contrast_pct = round(min(contrast_std / 127.5 * 100, 100), 1)
 
-    # Sharpness estimate: variance of Laplacian (classic focus-measure heuristic).
+    # sharpness = variance of the laplacian, noise = std of (image - 3x3 mean blur)
     sharpness_variance = _laplacian_variance(gray)
-    # Normalize against an empirical reference ceiling for display purposes only.
     sharpness_pct = round(min(sharpness_variance / 1500 * 100, 100), 1)
 
-    # Noise estimate: high-frequency residual after a simple 3x3 mean smoothing.
     noise_estimate = _noise_estimate(gray)
     noise_pct = round(min(noise_estimate / 20 * 100, 100), 1)
 
@@ -135,7 +122,6 @@ def _noise_estimate(gray: np.ndarray) -> float:
 
 
 def compute_histogram(img: Image.Image, bins: int = 32):
-    """Downsampled RGB + luminance histograms suitable for charting."""
     rgb = np.array(img.convert("RGB"))
     gray = np.array(img.convert("L"))
 
@@ -154,8 +140,6 @@ def compute_histogram(img: Image.Image, bins: int = 32):
 
 
 def _dominant_colors(rgb: np.ndarray, k: int = 5):
-    """Cheap dominant-color extraction via coarse color quantization
-    (no external clustering dependency required)."""
     quantized = (rgb // 32 * 32).reshape(-1, 3)
     colors, counts = np.unique(quantized, axis=0, return_counts=True)
     order = np.argsort(-counts)[:k]

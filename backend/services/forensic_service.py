@@ -1,8 +1,3 @@
-"""JPEG-specific forensic inspection and Error Level Analysis (ELA).
-
-ELA is explicitly documented as a visualization aid, not proof of
-manipulation, per the project's engineering principles.
-"""
 import io
 import numpy as np
 from PIL import Image, ImageChops
@@ -22,8 +17,7 @@ def jpeg_forensics(img: Image.Image, pil_format: str, original_bytes: bytes):
     info["progressive_encoding"] = bool(img.info.get("progressive", False))
     quantization = getattr(img, "quantization", None)
     if quantization:
-        # Rough proxy for compression quality: mean of the luminance
-        # quantization table (lower generally implies less aggressive compression).
+        # mean of the luma quantization table, rough proxy for jpeg quality
         luma_table = quantization.get(0)
         info["quantization_tables_present"] = True
         info["luma_quant_mean"] = round(float(np.mean(luma_table)), 2) if luma_table else None
@@ -39,9 +33,6 @@ def jpeg_forensics(img: Image.Image, pil_format: str, original_bytes: bytes):
 
 
 def error_level_analysis(img: Image.Image, quality: int = 90):
-    """Generates an ELA visualization: recompresses the image at a known
-    JPEG quality and amplifies the per-pixel difference from the original.
-    Returned as a base64 PNG plus an explanatory note."""
     rgb_img = img.convert("RGB")
 
     buf = io.BytesIO()

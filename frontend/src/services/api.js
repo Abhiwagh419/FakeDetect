@@ -14,7 +14,7 @@ async function handleResponse(res) {
       const body = await res.json();
       if (body?.error) message = body.error;
     } catch {
-      // response wasn't JSON — keep default message
+      // not json, keep the default message
     }
     throw new ApiError(message, res.status);
   }

@@ -22,7 +22,7 @@ def test_full_analysis_on_png_has_all_expected_top_level_keys(png_bytes, patched
     }
     assert expected_keys.issubset(result.keys())
     assert result["prediction"] in ("FAKE", "REAL")
-    assert result["ela"] is None  # PNG has no ELA
+    assert result["ela"] is None
 
 
 def test_full_analysis_on_jpeg_includes_ela(jpeg_bytes, patched_artifacts_dir):

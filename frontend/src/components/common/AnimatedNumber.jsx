@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Counts up from 0 to `value` once on mount (or whenever `value` changes).
- * Respects prefers-reduced-motion by jumping straight to the final value.
- */
 export default function AnimatedNumber({ value, decimals = 0, suffix = "", duration = 900 }) {
   const [display, setDisplay] = useState(0);
   const startRef = useRef(null);
