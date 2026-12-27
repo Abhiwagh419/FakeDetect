@@ -28,3 +28,22 @@ nav a:hover{transform:translateX(5px)}
 @keyframes flow{to{background-position:300%}}
 @media(max-width:600px){.hero-copy{padding:26px}}
 @media(prefers-reduced-motion:reduce){body::before,.hero-cta{animation:none}}
+
+/* sidebar */
+aside{overflow:hidden;background:linear-gradient(165deg,#24145c,#130c33 45%,#1d0f3f)!important}
+aside::after{content:"";position:absolute;left:0;right:0;top:0;height:120px;pointer-events:none;background:linear-gradient(transparent,rgba(46,230,214,.1),transparent);animation:scan 7s linear infinite}
+@keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(100vh)}}
+@media(min-width:1024px){aside{top:12px;left:12px;height:calc(100vh - 24px)!important;width:232px!important;border:1px solid var(--border);border-radius:26px;box-shadow:0 24px 60px -20px var(--accent-glow)}}
+.brand-eye{width:42px;height:42px;border-radius:12px;box-shadow:0 0 22px var(--accent-glow);transition:transform .5s}
+.brand-eye:hover{transform:rotate(-8deg) scale(1.12)}
+aside nav a{padding-top:11px;padding-bottom:11px;border-radius:14px}
+aside nav a svg{transition:transform .25s,color .25s}
+aside nav a:hover svg{color:#2ee6d6;transform:scale(1.25) rotate(-8deg)}
+aside nav a.active{color:#fff}
+aside nav a.active svg{color:#2ee6d6;filter:drop-shadow(0 0 6px #2ee6d6)}
+aside .nav-indicator{border-radius:14px;background:linear-gradient(90deg,rgba(139,92,255,.55),rgba(46,230,214,.16))!important;box-shadow:0 8px 24px -8px var(--accent-glow),inset 0 0 0 1px rgba(195,172,255,.35)}
+.server-status{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:var(--amber)}
+.server-status span{width:9px;height:9px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+.server-status.is-on{color:var(--real)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}100%{box-shadow:0 0 0 9px transparent}}
+@media(prefers-reduced-motion:reduce){aside::after,.server-status span{animation:none}}

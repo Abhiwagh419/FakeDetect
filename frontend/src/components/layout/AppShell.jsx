@@ -4,6 +4,7 @@ import {
   LayoutDashboard, ScanSearch, History as HistoryIcon,
   FileText, Cpu, ShieldCheck, Menu, X,
 } from "lucide-react";
+import ServerStatus from "../common/ServerStatus";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -68,9 +69,7 @@ export default function AppShell({ children }) {
       >
         <div className="px-5 py-6 border-b hairline flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[var(--accent-dim)] border border-[var(--accent)]/25 flex items-center justify-center">
-              <ShieldCheck size={18} className="text-[var(--accent-strong)]" />
-            </div>
+            <img src="/favicon.svg" alt="" className="brand-eye" />
             <div>
               <div className="font-display font-bold text-[15px] tracking-tight leading-none">FAKEDETECT</div>
               <div className="text-[10px] text-[var(--text-muted)] mt-1 tracking-wide uppercase font-mono">
@@ -111,10 +110,7 @@ export default function AppShell({ children }) {
         </nav>
 
         <div className="px-5 py-4 border-t hairline">
-          <p className="text-[11px] text-[var(--text-faint)] leading-relaxed">
-            ResNet18 · 4 merged datasets<br />
-            Local inference, no external API calls.
-          </p>
+          <ServerStatus />
         </div>
       </aside>
 
