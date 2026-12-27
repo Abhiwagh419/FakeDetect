@@ -24,7 +24,7 @@ Built as a final-year diploma project (Computer Engineering).
 - Model page with architecture, dataset and evaluation numbers
 - Stress test: re-runs the verdict after 8 everyday edits and reports how stable it is
 - CI (GitHub Actions) for backend tests and the frontend build
-- `tools/evaluate.py` measures accuracy and ROC-AUC on your own labelled images
+- `tools/evaluate.py` writes `EVALUATION.md`: per-category accuracy with 95% confidence intervals and ROC-AUC on unseen images
 - Downloads: PDF report, Grad-CAM image, analysis JSON
 
 ## Tech stack
