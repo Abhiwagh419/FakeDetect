@@ -10,7 +10,7 @@ import torch.nn as nn
 import torch.optim as optim
 from PIL import Image, ImageFilter
 from sklearn.metrics import classification_report, confusion_matrix
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, models, transforms
 
 # CIFAKE is the base folder, the other datasets get copied into it
@@ -23,7 +23,7 @@ NUM_WORKERS = 4
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 USE_AMP = DEVICE.type == "cuda"
 
-CHECKPOINT_DIR = "./checkpoints"
+CHECKPOINT_DIR = "./checkpoints_v6"  # new folder: never resumes from or overwrites v5
 LOCAL_RESUME_PATH = os.path.join(CHECKPOINT_DIR, "resume_state.pt")
 BEST_MODEL_PATH = os.path.join(CHECKPOINT_DIR, "best_model.pt")
 
@@ -313,7 +313,17 @@ def main():
     print("\nClasses:", train_dataset.classes)
     print(f"Total train images: {len(train_dataset)} | Total test images: {len(test_dataset)}")
 
-    train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True,
+    # hold out 10% of TRAIN to pick the best epoch, so TEST is only used once at the end
+    val_source = datasets.ImageFolder(os.path.join(DATA_DIR, "train"), transform=test_transform, loader=safe_image_loader)
+    order = torch.randperm(len(train_dataset), generator=torch.Generator().manual_seed(42)).tolist()
+    n_val = max(1, len(order) // 10)
+    val_dataset = Subset(val_source, order[:n_val])
+    train_subset = Subset(train_dataset, order[n_val:])
+    val_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False,
+                             num_workers=NUM_WORKERS, pin_memory=(DEVICE.type == "cuda"))
+    print(f"Training on {len(train_subset)} | validating on {len(val_dataset)}")
+
+    train_loader = DataLoader(train_subset, batch_size=BATCH_SIZE, shuffle=True,
                                num_workers=NUM_WORKERS, pin_memory=(DEVICE.type == "cuda"))
     test_loader = DataLoader(test_dataset, batch_size=BATCH_SIZE, shuffle=False,
                               num_workers=NUM_WORKERS, pin_memory=(DEVICE.type == "cuda"))
@@ -349,7 +359,7 @@ def main():
     for epoch in range(start_epoch, EPOCHS):
         start = time.time()
         train_loss, train_acc = train_one_epoch(model, train_loader, optimizer, criterion, scaler, DEVICE, USE_AMP)
-        val_loss, val_acc, _, _ = evaluate(model, test_loader, criterion, DEVICE, USE_AMP)
+        val_loss, val_acc, _, _ = evaluate(model, val_loader, criterion, DEVICE, USE_AMP)
         scheduler.step()
 
         elapsed = time.time() - start
@@ -375,7 +385,10 @@ def main():
         }, LOCAL_RESUME_PATH)
 
     print("\nAll requested epochs complete (or already were, per saved state).")
-    _, _, preds, labels = evaluate(model, test_loader, criterion, DEVICE, USE_AMP)
+    # report the saved best model, not whatever the last epoch left in memory
+    model.load_state_dict(torch.load(BEST_MODEL_PATH, map_location=DEVICE)["model_state_dict"])
+    _, test_acc, preds, labels = evaluate(model, test_loader, criterion, DEVICE, USE_AMP)
+    print(f"\nUntouched TEST accuracy: {test_acc:.4f}")
     print("\nClassification Report:")
     print(classification_report(labels, preds, target_names=train_dataset.classes))
     print("Confusion Matrix:")
