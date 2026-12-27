@@ -109,7 +109,7 @@ def merge_faces_into_cifake(real_dirs, fake_dirs, max_train_per_class, max_test_
         per_dir_files = {d: collect_images([d]) for d in dirs}
         dirs_with_files = {d: files for d, files in per_dir_files.items() if files}
         if not dirs_with_files:
-            print(f"  [warning] no images found for {cls_name} — check the configured dirs above")
+            print(f"  [warning] no images found for {cls_name} - check the configured dirs above")
             continue
 
         total_target = max_train_per_class + max_test_per_class
@@ -153,7 +153,7 @@ def merge_csv_labeled_into_cifake(csv_path, root_dir, fake_label, real_label,
         paths = [os.path.join(root_dir, f) for f in subset]
         paths = [p for p in paths if os.path.isfile(p)]
         if not paths:
-            print(f"  [warning] no images found for {cls_name} in {csv_path} — check label values")
+            print(f"  [warning] no images found for {cls_name} in {csv_path} - check label values")
             continue
         rng.shuffle(paths)
         n_train = min(max_train_per_class, max(0, len(paths) - max_test_per_class))
@@ -333,7 +333,7 @@ def main():
     start_epoch = 0
     best_acc = 0.0
     if os.path.exists(LOCAL_RESUME_PATH):
-        print(f"\nFound existing checkpoint at {LOCAL_RESUME_PATH} — resuming.")
+        print(f"\nFound existing checkpoint at {LOCAL_RESUME_PATH} - resuming.")
         state = torch.load(LOCAL_RESUME_PATH, map_location=DEVICE)
         model.load_state_dict(state["model_state_dict"])
         optimizer.load_state_dict(state["optimizer_state_dict"])
@@ -342,9 +342,9 @@ def main():
         start_epoch = state["epoch"] + 1
         print(f"Resuming at epoch {start_epoch + 1}/{EPOCHS} (best_acc so far: {best_acc:.4f})")
         if start_epoch >= EPOCHS:
-            print("All epochs already completed according to saved state — skipping to evaluation.")
+            print("All epochs already completed according to saved state - skipping to evaluation.")
     else:
-        print("\nNo existing checkpoint found — starting fresh from epoch 1.")
+        print("\nNo existing checkpoint found - starting fresh from epoch 1.")
 
     for epoch in range(start_epoch, EPOCHS):
         start = time.time()

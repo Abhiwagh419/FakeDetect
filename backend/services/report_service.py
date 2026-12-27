@@ -174,7 +174,7 @@ def _page3_detection(a):
     elems.append(Spacer(1, 4 * mm))
     elems.append(Paragraph(
         "This is the model's softmax output probability for each class, and a UI "
-        "interpretation of that probability into a confidence tier — not a "
+        "interpretation of that probability into a confidence tier - not a "
         "calibrated real-world certainty.", styles["FDSmall"]))
     return elems
 
@@ -192,7 +192,7 @@ def _prob_bar(label, pct, color):
 
 
 def _page4_xai(a):
-    elems = [Paragraph("Explainable AI — Grad-CAM", styles["FDH2"])]
+    elems = [Paragraph("Explainable AI - Grad-CAM", styles["FDH2"])]
     elems.append(Table([[
         _fit_image(a["artifacts"]["original_path"], 75, 75),
         _fit_image(a["artifacts"]["gradcam_path"], 75, 75),

@@ -15,7 +15,7 @@ export default function GradCamCard({ gradcam, preview }) {
 
   return (
     <Card
-      title="Explainable AI — Grad-CAM"
+      title="Explainable AI - Grad-CAM"
       subtitle="Regions that influenced the model's decision"
       icon={Eye}
       action={

@@ -41,7 +41,7 @@ export default function DetectionResult({ result }) {
 
       <p className="text-[11px] text-[var(--text-faint)] mt-4 leading-relaxed">
         This is the model's softmax output probability for each class, interpreted into a UI
-        confidence tier by threshold — not a calibrated real-world certainty.
+        confidence tier by threshold - not a calibrated real-world certainty.
       </p>
     </Card>
   );
