@@ -1,6 +1,8 @@
 import io
 import os
 import threading
+import time
+from collections import defaultdict, deque
 import traceback
 
 from flask import Flask, request, jsonify, send_file
@@ -40,6 +42,31 @@ def handle_unexpected(err):
 
 # one heavy job at a time keeps memory predictable; other requests still respond
 _heavy_work = threading.Lock()
+
+
+# uploads are expensive on a tiny server: cap them per visitor
+RATE_LIMIT = int(os.environ.get("RATE_LIMIT_PER_MINUTE", 12))
+_recent = defaultdict(deque)
+_recent_lock = threading.Lock()
+
+
+@app.before_request
+def _limit_uploads():
+    if request.method != "POST":
+        return None
+    # behind Render's proxy the visitor's address is in this header
+    visitor = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+    now = time.monotonic()
+    with _recent_lock:
+        if len(_recent) > 1000:  # bound memory
+            _recent.clear()
+        hits = _recent[visitor]
+        while hits and now - hits[0] > 60:
+            hits.popleft()
+        if len(hits) >= RATE_LIMIT:
+            return jsonify({"error": "Too many requests. Please wait a minute."}), 429
+        hits.append(now)
+    return None
 
 
 def _client_id():

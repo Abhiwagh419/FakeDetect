@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timezone
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -56,8 +57,13 @@ def _fit_image(path, max_w_mm, max_h_mm):
     return RLImage(path, width=w * ratio, height=h * ratio)
 
 
+def _safe(value):
+    """File names and EXIF come from the uploader: never let them act as markup."""
+    return escape("".join(ch for ch in str(value) if ch.isprintable()))
+
+
 def _kv_table(rows, col_widths=(45 * mm, 100 * mm)):
-    data = [[Paragraph(f"<b>{k}</b>", styles["FDBody"]), Paragraph(str(v), styles["FDBody"])] for k, v in rows]
+    data = [[Paragraph(f"<b>{_safe(k)}</b>", styles["FDBody"]), Paragraph(_safe(v), styles["FDBody"])] for k, v in rows]
     t = Table(data, colWidths=list(col_widths))
     t.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),

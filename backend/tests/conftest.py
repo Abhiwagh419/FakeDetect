@@ -65,3 +65,10 @@ def app(tmp_path, monkeypatch):
 @pytest.fixture()
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limit():
+    module = sys.modules.get("app")
+    if module:
+        module._recent.clear()

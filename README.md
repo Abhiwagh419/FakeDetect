@@ -218,6 +218,7 @@ The frontend has no automated tests.
 - In my own informal check with ChatGPT-generated images (a small sample), 5 of 5 faces were classified FAKE (91-97% confidence), but 2 of 2 landscapes were classified REAL (95%+). Nature images from newer generators are not handled well yet.
 - Sharpness and noise are simple heuristics (Laplacian variance, high-frequency residual), not calibrated quality scores.
 - ELA and JPEG details are visual aids, not proof of manipulation. Missing EXIF is common for screenshots and re-saved images and says nothing about AI generation by itself.
+- Uploads are limited to 12 per minute per visitor. This slows casual spam but can be bypassed by forging headers.
 - The free backend sleeps after 15 minutes idle, and is slow (0.1 CPU). History stays in the browser, so clearing site data removes it.
 
 ## Future work
