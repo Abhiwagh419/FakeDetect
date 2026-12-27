@@ -19,7 +19,7 @@ Built as a final-year diploma project (Computer Engineering).
 - SHA-256 and MD5 of the uploaded file
 - JPEG quantization info and Error Level Analysis (ELA) for JPEG files
 - 6-page PDF report (ReportLab)
-- Per-browser history (SQLite) with search and filter, plus a dashboard. Temporary on free hosting
+- Per-browser history (SQLite) with search and filter, plus a dashboard. The last 30 analyses are kept in the browser (IndexedDB)
 - Animated dark interface with an interactive pixel scanner and live server status
 - Model page with architecture, dataset and evaluation numbers
 - Stress test: re-runs the verdict after 8 everyday edits and reports how stable it is
@@ -218,12 +218,12 @@ The frontend has no automated tests.
 - In my own informal check with ChatGPT-generated images (a small sample), 5 of 5 faces were classified FAKE (91-97% confidence), but 2 of 2 landscapes were classified REAL (95%+). Nature images from newer generators are not handled well yet.
 - Sharpness and noise are simple heuristics (Laplacian variance, high-frequency residual), not calibrated quality scores.
 - ELA and JPEG details are visual aids, not proof of manipulation. Missing EXIF is common for screenshots and re-saved images and says nothing about AI generation by itself.
-- The free backend sleeps after 15 minutes idle, is slow (0.1 CPU) and loses history on restart.
+- The free backend sleeps after 15 minutes idle, and is slow (0.1 CPU). History stays in the browser, so clearing site data removes it.
 
 ## Future work
 
 - Batch upload
-- User accounts and permanent history
+- User accounts and history synced across devices
 - Configurable confidence thresholds
 - More forensic signals (PRNU, copy-move detection)
 - A dataset covering nature images from modern generators

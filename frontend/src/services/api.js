@@ -1,3 +1,5 @@
+import * as local from "./localHistory";
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // random per-browser ID so each visitor only sees their own history
@@ -74,7 +76,9 @@ export function analyzeImage(file, { normalizeDomain = false } = {}) {
       body: formData,
     });
     await handleResponse(res);
-    return res.json();
+    const data = await res.json();
+    await local.save(data, file).catch(() => {}); // storage may be blocked or full
+    return data;
   });
 }
 
@@ -99,47 +103,28 @@ export function generateReport({ file, analysisId }) {
 export function downloadReportById(analysisId) {
   return withNetworkErrors(async () => {
     const res = await apiFetch(`/api/report/${analysisId}`);
+    if (res.status === 404) {
+      // the server restarted: build the report again from the saved picture
+      const item = await local.get(analysisId);
+      if (item?.file) return generateReport({ file: item.file });
+    }
     await handleResponse(res);
     return res.blob();
   });
 }
 
-export function getHistory({ prediction, search, limit } = {}) {
-  return withNetworkErrors(async () => {
-    const params = new URLSearchParams();
-    if (prediction) params.set("prediction", prediction);
-    if (search) params.set("search", search);
-    if (limit) params.set("limit", limit);
-    const res = await apiFetch(`/api/history?${params.toString()}`);
-    await handleResponse(res);
-    return res.json();
-  });
+export const getHistory = (options) => local.list(options);
+export const getDashboard = () => local.dashboard();
+
+export async function getAnalysis(analysisId) {
+  const item = await local.get(analysisId);
+  if (!item) throw new ApiError("This analysis is no longer saved.", 404);
+  return item.data;
 }
 
-export function getAnalysis(analysisId) {
-  return withNetworkErrors(async () => {
-    const res = await apiFetch(`/api/history/${analysisId}`);
-    await handleResponse(res);
-    return res.json();
-  });
-}
-
-export function deleteAnalysis(analysisId) {
-  return withNetworkErrors(async () => {
-    const res = await apiFetch(`/api/history/${analysisId}`, {
-      method: "DELETE",
-    });
-    await handleResponse(res);
-    return res.json();
-  });
-}
-
-export function getDashboard() {
-  return withNetworkErrors(async () => {
-    const res = await apiFetch(`/api/dashboard`);
-    await handleResponse(res);
-    return res.json();
-  });
+export async function deleteAnalysis(analysisId) {
+  await local.remove(analysisId);
+  return { deleted: true, analysis_id: analysisId };
 }
 
 export function getModelInfo() {
