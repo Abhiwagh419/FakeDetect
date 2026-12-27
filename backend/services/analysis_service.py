@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 
 from PIL import Image
 
-from config import MODEL_INFO, ARTIFACTS_DIR, REPORTS_DIR, MAX_STORED_ANALYSES
+from config import MODEL_INFO, ARTIFACTS_DIR, REPORTS_DIR, MAX_STORED_ANALYSES, MAX_PREVIEW_SIDE
 from services import model_service, image_analysis, metadata_service, forensic_service
+from utils.images import as_rgb
 from utils.hashing import sha256_bytes, md5_bytes, generate_analysis_id
 
 
@@ -16,7 +17,7 @@ def run_full_analysis(file_bytes: bytes, filename: str, normalize_domain: bool =
     original_img = Image.open(io.BytesIO(file_bytes))
     pil_format = original_img.format
     original_img.load()
-    rgb_img = original_img.convert("RGB")
+    rgb_img = as_rgb(original_img)
 
     pred = model_service.predict(rgb_img, normalize_domain=normalize_domain)
 
@@ -40,7 +41,11 @@ def run_full_analysis(file_bytes: bytes, filename: str, normalize_domain: bool =
     os.makedirs(artifact_dir, exist_ok=True)
     original_path = os.path.join(artifact_dir, "original.png")
     gradcam_path = os.path.join(artifact_dir, "gradcam.png")
-    rgb_img.save(original_path, format="PNG")
+    # only used in the PDF; resize() avoids copying the full image first
+    scale = min(1.0, MAX_PREVIEW_SIDE / max(rgb_img.size))
+    preview = rgb_img if scale == 1.0 else rgb_img.resize(
+        (max(1, round(rgb_img.width * scale)), max(1, round(rgb_img.height * scale))))
+    preview.save(original_path, format="PNG")
     pred["heatmap_img"].save(gradcam_path, format="PNG")
 
     fake_prob = pred["probabilities"].get("FAKE", 0.0)

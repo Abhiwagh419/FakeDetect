@@ -2,6 +2,8 @@ import io
 import numpy as np
 from PIL import Image, ImageChops
 
+from config import MAX_PREVIEW_SIDE
+from utils.images import as_rgb
 from services.model_service import image_to_base64
 
 
@@ -33,7 +35,7 @@ def jpeg_forensics(img: Image.Image, pil_format: str, original_bytes: bytes):
 
 
 def error_level_analysis(img: Image.Image, quality: int = 90):
-    rgb_img = img.convert("RGB")
+    rgb_img = as_rgb(img)
 
     buf = io.BytesIO()
     rgb_img.save(buf, "JPEG", quality=quality)
@@ -41,12 +43,15 @@ def error_level_analysis(img: Image.Image, quality: int = 90):
     recompressed = Image.open(buf)
 
     diff = ImageChops.difference(rgb_img, recompressed)
-    diff_np = np.array(diff).astype(np.float32)
+    del recompressed
 
-    max_diff = diff_np.max()
-    scale = 255.0 / max_diff if max_diff > 0 else 1.0
-    amplified = np.clip(diff_np * scale, 0, 255).astype(np.uint8)
-    ela_img = Image.fromarray(amplified)
+    max_diff = max(high for _, high in diff.getextrema())
+    scale = np.float32(255.0) / np.float32(max_diff) if max_diff > 0 else np.float32(1.0)
+    # a lookup table amplifies the difference without a full-size float copy
+    lut = np.clip(np.arange(256, dtype=np.float32) * scale, 0, 255).astype(np.uint8)
+    ela_img = diff.point(lut.tolist() * 3)
+    del diff
+    ela_img.thumbnail((MAX_PREVIEW_SIDE, MAX_PREVIEW_SIDE))
 
     return {
         "image_b64": image_to_base64(ela_img),

@@ -1,13 +1,16 @@
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(BASE_DIR, "model", "best_model.pt")
+MODEL_PATH = os.path.join(BASE_DIR, "model", "model.onnx")
 DB_PATH = os.path.join(BASE_DIR, "data", "database.sqlite")
 REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "data", "artifacts")
 
 IMG_SIZE = 224
 # a small file can still decode into a huge bitmap and exhaust server memory
+MODEL_META_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "model_meta.json")
+# server-side copies of pictures (ELA view, report images) are capped to this side length
+MAX_PREVIEW_SIDE = 1600
 MAX_IMAGE_PIXELS = int(os.environ.get("MAX_IMAGE_PIXELS", 25_000_000))
 # 0 = keep every analysis (local use). Set a number on small/ephemeral servers
 MAX_STORED_ANALYSES = int(os.environ.get("MAX_STORED_ANALYSES", 0))

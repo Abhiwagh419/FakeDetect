@@ -1,6 +1,8 @@
 import numpy as np
 from PIL import Image
 
+from utils.images import as_rgb
+
 
 def get_image_info(img: Image.Image, filename: str, file_size: int, pil_format: str | None):
     width, height = img.size
@@ -43,24 +45,37 @@ def _aspect_ratio_readable(width, height):
     return f"{width // g}:{height // g}"
 
 
-def compute_statistics(img: Image.Image):
-    rgb = np.array(img.convert("RGB"), dtype=np.float32)
-    gray = np.array(img.convert("L"), dtype=np.float32)
+# Large photos are processed a strip at a time. Building full-size float
+# arrays needed several hundred MB, which does not fit on a 512 MB server.
+_STRIP_ROWS = 256
 
-    brightness_mean = float(gray.mean())
+
+def _strips(img: Image.Image):
+    for top in range(0, img.height, _STRIP_ROWS):
+        yield top, min(top + _STRIP_ROWS, img.height)
+
+
+def compute_statistics(img: Image.Image):
+    rgb = as_rgb(img)
+    gray = rgb.convert("L")
+    levels = np.arange(256, dtype=np.float64)
+
+    gray_counts = np.array(gray.histogram(), dtype=np.float64)
+    pixels = gray_counts.sum()
+    brightness_mean = float((gray_counts * levels).sum() / pixels)
     brightness_pct = round(brightness_mean / 255 * 100, 1)
 
-    contrast_std = float(gray.std())
+    contrast_std = float(np.sqrt((gray_counts * (levels - brightness_mean) ** 2).sum() / pixels))
     contrast_pct = round(min(contrast_std / 127.5 * 100, 100), 1)
 
     # sharpness = variance of the laplacian, noise = std of (image - 3x3 mean blur)
-    sharpness_variance = _laplacian_variance(gray)
+    sharpness_variance, noise_estimate = _sharpness_and_noise(gray)
     sharpness_pct = round(min(sharpness_variance / 1500 * 100, 100), 1)
-
-    noise_estimate = _noise_estimate(gray)
     noise_pct = round(min(noise_estimate / 20 * 100, 100), 1)
 
-    avg_rgb = rgb.reshape(-1, 3).mean(axis=0)
+    rgb_counts = np.array(rgb.histogram(), dtype=np.float64).reshape(3, 256)
+    avg_rgb = (rgb_counts * levels).sum(axis=1) / pixels
+    extrema = rgb.getextrema()
 
     return {
         "brightness": {
@@ -89,70 +104,75 @@ def compute_statistics(img: Image.Image):
             "b": round(float(avg_rgb[2]), 2),
         },
         "pixel_range": {
-            "min": int(rgb.min()),
-            "max": int(rgb.max()),
+            "min": int(min(low for low, _ in extrema)),
+            "max": int(max(high for _, high in extrema)),
         },
     }
 
 
-def _laplacian_variance(gray: np.ndarray) -> float:
-    kernel = np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float32)
-    padded = np.pad(gray, 1, mode="edge")
-    h, w = gray.shape
-    lap = (
-        padded[0:h, 1:w + 1] * kernel[0, 1]
-        + padded[1:h + 1, 0:w] * kernel[1, 0]
-        + padded[1:h + 1, 1:w + 1] * kernel[1, 1]
-        + padded[1:h + 1, 2:w + 2] * kernel[1, 2]
-        + padded[2:h + 2, 1:w + 1] * kernel[2, 1]
-    )
-    return float(lap.var())
+def _sharpness_and_noise(gray: Image.Image):
+    w, h = gray.size
+    totals = np.zeros((2, 2), dtype=np.float64)  # [laplacian, residual] x [sum, sum of squares]
+    for top, bottom in _strips(gray):
+        first, last = max(top - 1, 0), min(bottom + 1, h)
+        block = np.asarray(gray.crop((0, first, w, last)), dtype=np.float32)
+        # repeat edge pixels only at the real image border
+        block = np.pad(block, ((1 if top == 0 else 0, 1 if bottom == h else 0), (1, 1)), mode="edge")
+        centre = block[1:-1, 1:-1]
 
+        lap = block[:-2, 1:-1] + block[2:, 1:-1] + block[1:-1, :-2] + block[1:-1, 2:] - 4 * centre
+        box = np.zeros_like(centre)
+        for dy in range(3):
+            for dx in range(3):
+                box += block[dy:dy + centre.shape[0], dx:dx + w]
+        residual = centre - box / 9.0
 
-def _noise_estimate(gray: np.ndarray) -> float:
-    padded = np.pad(gray, 1, mode="edge")
-    h, w = gray.shape
-    smoothed = np.zeros_like(gray)
-    for dy in range(3):
-        for dx in range(3):
-            smoothed += padded[dy:dy + h, dx:dx + w]
-    smoothed /= 9.0
-    residual = gray - smoothed
-    return float(residual.std())
+        for i, values in enumerate((lap, residual)):
+            totals[i, 0] += values.sum(dtype=np.float64)
+            totals[i, 1] += np.square(values, dtype=np.float64).sum()
+
+    mean = totals[:, 0] / (w * h)
+    variance = np.maximum(totals[:, 1] / (w * h) - mean ** 2, 0)
+    return float(variance[0]), float(np.sqrt(variance[1]))
 
 
 def compute_histogram(img: Image.Image, bins: int = 32):
-    rgb = np.array(img.convert("RGB"))
-    gray = np.array(img.convert("L"))
+    rgb = as_rgb(img)
+    rgb_counts = np.array(rgb.histogram()).reshape(3, 256)
+    gray_counts = np.array(rgb.convert("L").histogram())
 
-    def hist_for(channel):
-        counts, _ = np.histogram(channel, bins=bins, range=(0, 255))
-        return counts.tolist()
+    def hist_for(level_counts):
+        counts, _ = np.histogram(np.arange(256), bins=bins, range=(0, 255), weights=level_counts)
+        return counts.astype(int).tolist()
 
     return {
         "bins": bins,
-        "r": hist_for(rgb[..., 0]),
-        "g": hist_for(rgb[..., 1]),
-        "b": hist_for(rgb[..., 2]),
-        "luminance": hist_for(gray),
+        "r": hist_for(rgb_counts[0]),
+        "g": hist_for(rgb_counts[1]),
+        "b": hist_for(rgb_counts[2]),
+        "luminance": hist_for(gray_counts),
         "dominant_colors": _dominant_colors(rgb),
     }
 
 
-def _dominant_colors(rgb: np.ndarray, k: int = 5):
-    # pack each quantized colour into one integer: same result as
-    # np.unique(axis=0), but far faster and lighter on large photos
-    q = (rgb // 32 * 32).reshape(-1, 3).astype(np.uint32)
-    packed = (q[:, 0] << 16) | (q[:, 1] << 8) | q[:, 2]
-    values, counts = np.unique(packed, return_counts=True)
-    colors = [((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in values.tolist()]
+def _dominant_colors(img: Image.Image, k: int = 5):
+    # 8 levels per channel = 512 possible colours
+    totals = np.zeros(512, dtype=np.int64)
+    for top, bottom in _strips(img):
+        q = np.asarray(img.crop((0, top, img.width, bottom)), dtype=np.uint16) >> 5
+        index = (q[..., 0] << 6) | (q[..., 1] << 3) | q[..., 2]
+        totals += np.bincount(index.ravel(), minlength=512)
+
+    used = np.flatnonzero(totals)
+    counts = totals[used]
     order = np.argsort(-counts)[:k]
     total = counts.sum()
     result = []
     for idx in order:
-        c = colors[idx]
+        i = int(used[idx])
+        c = ((i >> 6) * 32, ((i >> 3) & 7) * 32, (i & 7) * 32)
         result.append({
-            "hex": "#{:02x}{:02x}{:02x}".format(int(c[0]), int(c[1]), int(c[2])),
+            "hex": "#{:02x}{:02x}{:02x}".format(*c),
             "percent": round(float(counts[idx]) / total * 100, 2),
         })
     return result

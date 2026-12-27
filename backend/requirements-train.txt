@@ -1,0 +1,5 @@
+# only needed to train, or to run tools/export_onnx.py
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+onnx

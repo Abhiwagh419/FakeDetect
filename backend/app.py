@@ -1,5 +1,6 @@
 import io
 import os
+import threading
 import traceback
 
 from flask import Flask, request, jsonify, send_file
@@ -35,6 +36,10 @@ def handle_too_large(err):
 def handle_unexpected(err):
     traceback.print_exc()
     return jsonify({"error": "Internal analysis error. Please try again."}), 500
+
+
+# one heavy job at a time keeps memory predictable; other requests still respond
+_heavy_work = threading.Lock()
 
 
 def _client_id():
@@ -94,7 +99,8 @@ def predict():
     data, filename = _read_and_validate_upload()
     normalize_domain = request.form.get("normalize_domain", "false").lower() == "true"
     original_img = Image.open(io.BytesIO(data)).convert("RGB")
-    result = model_service.predict(original_img, normalize_domain=normalize_domain)
+    with _heavy_work:
+        result = model_service.predict(original_img, normalize_domain=normalize_domain)
     return jsonify({
         "prediction": result["prediction"],
         "confidence": result["confidence"],
@@ -108,7 +114,8 @@ def predict():
 def analyze():
     data, filename = _read_and_validate_upload()
     normalize_domain = request.form.get("normalize_domain", "false").lower() == "true"
-    result = analysis_service.run_full_analysis(data, filename, normalize_domain=normalize_domain)
+    with _heavy_work:
+        result = analysis_service.run_full_analysis(data, filename, normalize_domain=normalize_domain)
     history_service.save_analysis(result, owner=_client_id())
     analysis_service.prune_storage()
 
@@ -126,11 +133,13 @@ def create_report():
             raise ValidationError("Stored artifacts for this analysis are no longer available.", 404)
     else:
         data, filename = _read_and_validate_upload()
-        analysis = analysis_service.run_full_analysis(data, filename)
+        with _heavy_work:
+            analysis = analysis_service.run_full_analysis(data, filename)
         history_service.save_analysis(analysis, owner=_client_id())
         analysis_service.prune_storage()
 
-    pdf_path = report_service.generate_report(analysis)
+    with _heavy_work:
+        pdf_path = report_service.generate_report(analysis)
     history_service.mark_report_available(analysis["analysis_id"])
 
     return send_file(
@@ -149,7 +158,8 @@ def get_report(analysis_id):
     if not os.path.exists(pdf_path):
         if not os.path.exists(analysis["artifacts"]["original_path"]):
             raise ValidationError("Stored artifacts for this analysis are no longer available.", 404)
-        pdf_path = report_service.generate_report(analysis)
+        with _heavy_work:
+            pdf_path = report_service.generate_report(analysis)
         history_service.mark_report_available(analysis_id)
 
     return send_file(
