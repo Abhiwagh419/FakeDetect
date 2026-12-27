@@ -66,7 +66,7 @@ export default function Dashboard() {
     <div>
       <header className="mb-6">
         <h1 className="font-display font-bold text-2xl">Dashboard</h1>
-        <p className="text-sm text-[var(--text-muted)] mt-1">Overview of all detection activity.</p>
+        <p className="text-sm text-[var(--text-muted)] mt-1">Your recent detection activity.</p>
       </header>
 
       {data.total_analyses === 0 ? (

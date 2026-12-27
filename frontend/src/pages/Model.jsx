@@ -43,7 +43,6 @@ export default function Model() {
           <KeyValueRow label="Model" value={info.architecture} />
           <KeyValueRow label="Task" value={info.task} />
           <KeyValueRow label="Classes" value={info.classes.join(" / ")} />
-          <KeyValueRow label="Inference Device" value={info.device} mono />
         </Card>
 
         <Card title="Dataset" icon={Database} className="stagger-in lift-on-hover" style={{ "--stagger-index": 1 }}>
@@ -51,7 +50,6 @@ export default function Model() {
           <KeyValueRow label="Training Samples" value={`${info.train_samples.toLocaleString()} (${info.train_real.toLocaleString()} REAL / ${info.train_fake.toLocaleString()} FAKE)`} />
           <KeyValueRow label="Test Samples" value={`${info.test_samples.toLocaleString()} (${info.test_real.toLocaleString()} REAL / ${info.test_fake.toLocaleString()} FAKE)`} />
           <KeyValueRow label="Epochs" value={info.epochs} />
-          <KeyValueRow label="Training Hardware" value={info.training_hardware} />
         </Card>
       </div>
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, ScanSearch, History as HistoryIcon,
-  FileText, Cpu, ShieldCheck, Menu, X,
+  FileText, Cpu, Menu, X,
 } from "lucide-react";
 import ServerStatus from "../common/ServerStatus";
 
@@ -40,9 +40,7 @@ export default function AppShell({ children }) {
       {/* mobile top bar */}
       <div className="lg:hidden fixed top-0 inset-x-0 h-14 border-b hairline bg-white/95 backdrop-blur z-30 flex items-center justify-between px-4">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[var(--accent-dim)] border border-[var(--accent)]/25 flex items-center justify-center">
-            <ShieldCheck size={14} className="text-[var(--accent-strong)]" />
-          </div>
+          <img src="/favicon.svg" alt="" className="w-7 h-7 rounded-lg" />
           <span className="font-display font-bold text-sm tracking-tight">FAKEDETECT</span>
         </div>
         <button

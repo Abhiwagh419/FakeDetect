@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ScanSearch, AlertTriangle, FlaskConical } from "lucide-react";
+import { ScanSearch, AlertTriangle } from "lucide-react";
 import UploadZone from "../components/analyze/UploadZone";
 import DetectionResult from "../components/analyze/DetectionResult";
 import ImageDetailsCard from "../components/analyze/ImageDetailsCard";
@@ -18,7 +18,6 @@ export default function Analyze() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [normalizeDomain, setNormalizeDomain] = useState(true);
 
   useEffect(() => {
     return () => {
@@ -45,7 +44,7 @@ export default function Analyze() {
     setLoading(true);
     setError(null);
     try {
-      const data = await analyzeImage(file, { normalizeDomain });
+      const data = await analyzeImage(file);
       setResult(data);
     } catch (err) {
       setError(err.message);
@@ -83,27 +82,6 @@ export default function Analyze() {
             {loading ? "Analyzing..." : "Run Detection"}
           </button>
 
-          <label className="flex items-start gap-2.5 mt-4 p-3 rounded-lg bg-[var(--amber-dim)] border border-[var(--amber)]/20 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={normalizeDomain}
-              onChange={(e) => setNormalizeDomain(e.target.checked)}
-              disabled={loading}
-              className="mt-0.5 accent-[var(--amber)]"
-            />
-            <span className="text-xs text-[var(--text-muted)] leading-relaxed">
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--amber)]">
-                <FlaskConical size={12} /> Experimental: resolution-normalized inference
-              </span>
-              <br />
-              CIFAKE's training images are 32×32px, so the model treats natural
-              sharpness/detail in modern phone photos as a FAKE signal. This
-              option routes the image through the same low-resolution
-              bottleneck before classification to reduce that bias — at the
-              cost of some sensitivity on already-ambiguous images. It does
-              not make the model a general-purpose modern AI-image detector.
-            </span>
-          </label>
 
           {error && (
             <div className="flex items-start gap-2 mt-3 p-3 rounded-lg bg-[var(--fake-dim)] border border-[var(--fake)]/20">

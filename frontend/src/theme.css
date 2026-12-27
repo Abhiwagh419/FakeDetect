@@ -47,3 +47,7 @@ aside .nav-indicator{border-radius:14px;background:linear-gradient(90deg,rgba(13
 .server-status.is-on{color:var(--real)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}100%{box-shadow:0 0 0 9px transparent}}
 @media(prefers-reduced-motion:reduce){aside::after,.server-status span{animation:none}}
+
+button[class*="bg-[var(--accent)]"]:hover{background-color:var(--accent)!important}
+.recharts-default-tooltip{background:var(--panel-solid)!important;border-color:var(--border)!important;border-radius:12px}
+.recharts-cartesian-axis-tick-value{fill:var(--text-muted)}

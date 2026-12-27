@@ -50,7 +50,7 @@ async function withNetworkErrors(fn) {
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new ApiError(
-      "Could not reach the FakeDetect backend. Is the Flask server running?",
+      "Could not reach the detector. It may be waking up, so try again in a minute.",
       0
     );
   }

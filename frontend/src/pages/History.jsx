@@ -68,7 +68,7 @@ export default function History() {
       <header className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="font-display font-bold text-2xl">Analysis History</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">Every detection run, stored locally.</p>
+          <p className="text-sm text-[var(--text-muted)] mt-1">Your recent analyses from this browser. The free server clears them when it restarts.</p>
         </div>
       </header>
 
