@@ -162,3 +162,12 @@ export function triggerDownload(blob, filename) {
 }
 
 export { ApiError, API_BASE_URL };
+
+export async function stressTest(file) {
+  const body = new FormData();
+  body.append("image", file);
+  const res = await apiFetch("/api/robustness", { method: "POST", body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Stress test failed. Try again.");
+  return data;
+}

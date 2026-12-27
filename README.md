@@ -22,6 +22,9 @@ Built as a final-year diploma project (Computer Engineering).
 - Per-browser history (SQLite) with search and filter, plus a dashboard. Temporary on free hosting
 - Animated dark interface with an interactive pixel scanner and live server status
 - Model page with architecture, dataset and evaluation numbers
+- Stress test: re-runs the verdict after 8 everyday edits and reports how stable it is
+- CI (GitHub Actions) for backend tests and the frontend build
+- `tools/evaluate.py` measures accuracy and ROC-AUC on your own labelled images
 - Downloads: PDF report, Grad-CAM image, analysis JSON
 
 ## Tech stack
@@ -205,7 +208,7 @@ pip install pytest pytest-cov
 pytest
 ```
 
-88 tests covering validation, hashing, image analysis, EXIF, ELA, model inference and Grad-CAM, the history database, and every API route (see `backend/tests/README.md`). They load the real checkpoint and use a temporary database, so they take a little while on CPU. For coverage: `pytest --cov=services --cov=utils`.
+89 tests covering validation, hashing, image analysis, EXIF, ELA, model inference and Grad-CAM, the history database, and every API route (see `backend/tests/README.md`). They load the real checkpoint and use a temporary database, so they take a little while on CPU. For coverage: `pytest --cov=services --cov=utils`.
 
 The frontend has no automated tests.
 

@@ -96,3 +96,10 @@ def predict(original_img: Image.Image, normalize_domain: bool = False):
         "heatmap_img": heatmap_img,
         "domain_normalized": normalize_domain,
     }
+
+
+def fake_probability(img: Image.Image) -> float:
+    """Prediction only (no heatmap), as a percentage."""
+    logits = session.run(["logits"], {"image": preprocess(img)})[0][0]
+    exp = np.exp(logits - logits.max())
+    return round(float(exp[CLASSES.index("FAKE")] / exp.sum()) * 100, 2)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import StressTest from "../components/analyze/StressTest";
 import { ScanSearch, AlertTriangle } from "lucide-react";
 import UploadZone from "../components/analyze/UploadZone";
 import DetectionResult from "../components/analyze/DetectionResult";
@@ -115,6 +116,9 @@ export default function Analyze() {
               <div className="stagger-in lift-on-hover" style={{ "--stagger-index": 3 }}><StatisticsCard statistics={result.statistics} /></div>
               <div className="stagger-in lift-on-hover" style={{ "--stagger-index": 4 }}><HistogramCard histogram={result.histogram} /></div>
               <div className="stagger-in lift-on-hover" style={{ "--stagger-index": 5 }}><MetadataCard metadata={result.metadata} /></div>
+              <div className="md:col-span-2">
+                <StressTest key={result.analysis_id} file={file} />
+              </div>
               <div className="md:col-span-2 stagger-in lift-on-hover" style={{ "--stagger-index": 6 }}>
                 <GradCamCard gradcam={result.gradcam} preview={preview} />
               </div>

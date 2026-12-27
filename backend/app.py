@@ -12,7 +12,7 @@ from utils.validation import (
     ValidationError, validate_extension, validate_mimetype,
     validate_size, validate_signature, secure_filename,
 )
-from services import model_service, history_service, analysis_service, report_service
+from services import model_service, history_service, analysis_service, report_service, robustness_service
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
@@ -121,6 +121,13 @@ def analyze():
 
     response = {k: v for k, v in result.items() if k != "artifacts"}
     return jsonify(response)
+
+
+@app.route("/api/robustness", methods=["POST"])
+def robustness():
+    data, _ = _read_and_validate_upload()
+    with _heavy_work:
+        return jsonify(robustness_service.stress_test(Image.open(io.BytesIO(data))))
 
 
 @app.route("/api/report", methods=["POST"])
