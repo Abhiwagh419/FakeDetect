@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS history (
     height INTEGER,
     file_size INTEGER,
     report_available INTEGER DEFAULT 0,
-    analysis_json TEXT NOT NULL
+    analysis_json TEXT NOT NULL,
+    owner TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -37,15 +38,18 @@ def _connect():
 def init_db():
     with _connect() as conn:
         conn.execute(_SCHEMA)
+        columns = [r["name"] for r in conn.execute("PRAGMA table_info(history)")]
+        if "owner" not in columns:  # database created by an older version
+            conn.execute("ALTER TABLE history ADD COLUMN owner TEXT NOT NULL DEFAULT ''")
 
 
-def save_analysis(analysis: dict):
+def save_analysis(analysis: dict, owner: str = ""):
     with _connect() as conn:
         conn.execute(
             """INSERT OR REPLACE INTO history
                (id, filename, created_at, prediction, fake_probability, real_probability,
-                sha256, width, height, file_size, report_available, analysis_json)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                sha256, width, height, file_size, report_available, analysis_json, owner)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 analysis["analysis_id"],
                 analysis["filename"],
@@ -59,6 +63,7 @@ def save_analysis(analysis: dict):
                 analysis["image"]["file_size_bytes"],
                 0,
                 json.dumps(analysis),
+                owner,
             ),
         )
 
@@ -68,9 +73,10 @@ def mark_report_available(analysis_id: str):
         conn.execute("UPDATE history SET report_available = 1 WHERE id = ?", (analysis_id,))
 
 
-def list_history(limit: int = 200, prediction_filter: str | None = None, search: str | None = None):
+def list_history(limit: int = 200, prediction_filter: str | None = None, search: str | None = None,
+                 owner: str = ""):
     query = "SELECT * FROM history"
-    clauses, params = [], []
+    clauses, params = ["owner = ?"], [owner]
     if prediction_filter:
         clauses.append("prediction = ?")
         params.append(prediction_filter.upper())
@@ -87,34 +93,36 @@ def list_history(limit: int = 200, prediction_filter: str | None = None, search:
     return [_row_summary(r) for r in rows]
 
 
-def get_analysis(analysis_id: str):
+def get_analysis(analysis_id: str, owner: str = ""):
     with _connect() as conn:
-        row = conn.execute("SELECT * FROM history WHERE id = ?", (analysis_id,)).fetchone()
+        row = conn.execute("SELECT * FROM history WHERE id = ? AND owner = ?", (analysis_id, owner)).fetchone()
     if not row:
         return None
     return json.loads(row["analysis_json"])
 
 
-def delete_analysis(analysis_id: str) -> bool:
+def delete_analysis(analysis_id: str, owner: str = "") -> bool:
     with _connect() as conn:
-        cur = conn.execute("DELETE FROM history WHERE id = ?", (analysis_id,))
+        cur = conn.execute("DELETE FROM history WHERE id = ? AND owner = ?", (analysis_id, owner))
         return cur.rowcount > 0
 
 
-def dashboard_stats():
+def dashboard_stats(owner: str = ""):
+    mine = "FROM history WHERE owner = ?"
+    args = (owner,)
     with _connect() as conn:
-        total = conn.execute("SELECT COUNT(*) c FROM history").fetchone()["c"]
-        fake = conn.execute("SELECT COUNT(*) c FROM history WHERE prediction = 'FAKE'").fetchone()["c"]
-        real = conn.execute("SELECT COUNT(*) c FROM history WHERE prediction = 'REAL'").fetchone()["c"]
+        total = conn.execute(f"SELECT COUNT(*) c {mine}", args).fetchone()["c"]
+        fake = conn.execute(f"SELECT COUNT(*) c {mine} AND prediction = 'FAKE'", args).fetchone()["c"]
+        real = conn.execute(f"SELECT COUNT(*) c {mine} AND prediction = 'REAL'", args).fetchone()["c"]
         avg_conf = conn.execute(
-            "SELECT AVG(MAX(fake_probability, real_probability)) a FROM history"
+            f"SELECT AVG(MAX(fake_probability, real_probability)) a {mine}", args
         ).fetchone()["a"]
         recent = conn.execute(
-            "SELECT * FROM history ORDER BY created_at DESC LIMIT 10"
+            f"SELECT * {mine} ORDER BY created_at DESC LIMIT 10", args
         ).fetchall()
         timeline = conn.execute(
-            """SELECT substr(created_at, 1, 10) as day, prediction, COUNT(*) c
-               FROM history GROUP BY day, prediction ORDER BY day ASC"""
+            f"""SELECT substr(created_at, 1, 10) as day, prediction, COUNT(*) c
+                {mine} GROUP BY day, prediction ORDER BY day ASC""", args
         ).fetchall()
     return {
         "total_analyses": total,

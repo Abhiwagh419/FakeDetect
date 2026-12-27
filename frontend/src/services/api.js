@@ -1,5 +1,28 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// random per-browser ID so each visitor only sees their own history
+function getClientId() {
+  try {
+    let id = localStorage.getItem("fakedetect-client-id");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("fakedetect-client-id", id);
+    }
+    return id;
+  } catch {
+    return "";
+  }
+}
+
+const CLIENT_ID = getClientId();
+
+function apiFetch(path, options = {}) {
+  return fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: { ...options.headers, "X-Client-ID": CLIENT_ID },
+  });
+}
+
 class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -35,7 +58,7 @@ async function withNetworkErrors(fn) {
 
 export function healthCheck() {
   return withNetworkErrors(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/health`);
+    const res = await apiFetch(`/api/health`);
     await handleResponse(res);
     return res.json();
   });
@@ -46,7 +69,7 @@ export function analyzeImage(file, { normalizeDomain = false } = {}) {
     const formData = new FormData();
     formData.append("image", file);
     if (normalizeDomain) formData.append("normalize_domain", "true");
-    const res = await fetch(`${API_BASE_URL}/api/analyze`, {
+    const res = await apiFetch(`/api/analyze`, {
       method: "POST",
       body: formData,
     });
@@ -63,7 +86,7 @@ export function generateReport({ file, analysisId }) {
     } else if (file) {
       formData.append("image", file);
     }
-    const res = await fetch(`${API_BASE_URL}/api/report`, {
+    const res = await apiFetch(`/api/report`, {
       method: "POST",
       body: formData,
     });
@@ -75,7 +98,7 @@ export function generateReport({ file, analysisId }) {
 
 export function downloadReportById(analysisId) {
   return withNetworkErrors(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/report/${analysisId}`);
+    const res = await apiFetch(`/api/report/${analysisId}`);
     await handleResponse(res);
     return res.blob();
   });
@@ -87,7 +110,7 @@ export function getHistory({ prediction, search, limit } = {}) {
     if (prediction) params.set("prediction", prediction);
     if (search) params.set("search", search);
     if (limit) params.set("limit", limit);
-    const res = await fetch(`${API_BASE_URL}/api/history?${params.toString()}`);
+    const res = await apiFetch(`/api/history?${params.toString()}`);
     await handleResponse(res);
     return res.json();
   });
@@ -95,7 +118,7 @@ export function getHistory({ prediction, search, limit } = {}) {
 
 export function getAnalysis(analysisId) {
   return withNetworkErrors(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/history/${analysisId}`);
+    const res = await apiFetch(`/api/history/${analysisId}`);
     await handleResponse(res);
     return res.json();
   });
@@ -103,7 +126,7 @@ export function getAnalysis(analysisId) {
 
 export function deleteAnalysis(analysisId) {
   return withNetworkErrors(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/history/${analysisId}`, {
+    const res = await apiFetch(`/api/history/${analysisId}`, {
       method: "DELETE",
     });
     await handleResponse(res);
@@ -113,7 +136,7 @@ export function deleteAnalysis(analysisId) {
 
 export function getDashboard() {
   return withNetworkErrors(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/dashboard`);
+    const res = await apiFetch(`/api/dashboard`);
     await handleResponse(res);
     return res.json();
   });
@@ -121,7 +144,7 @@ export function getDashboard() {
 
 export function getModelInfo() {
   return withNetworkErrors(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/model-info`);
+    const res = await apiFetch(`/api/model-info`);
     await handleResponse(res);
     return res.json();
   });

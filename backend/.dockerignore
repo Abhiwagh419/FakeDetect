@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+data/
+reports/
+tests/
+model/best_model_v3.pt
+.env

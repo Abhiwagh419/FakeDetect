@@ -140,8 +140,12 @@ def compute_histogram(img: Image.Image, bins: int = 32):
 
 
 def _dominant_colors(rgb: np.ndarray, k: int = 5):
-    quantized = (rgb // 32 * 32).reshape(-1, 3)
-    colors, counts = np.unique(quantized, axis=0, return_counts=True)
+    # pack each quantized colour into one integer: same result as
+    # np.unique(axis=0), but far faster and lighter on large photos
+    q = (rgb // 32 * 32).reshape(-1, 3).astype(np.uint32)
+    packed = (q[:, 0] << 16) | (q[:, 1] << 8) | q[:, 2]
+    values, counts = np.unique(packed, return_counts=True)
+    colors = [((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in values.tolist()]
     order = np.argsort(-counts)[:k]
     total = counts.sum()
     result = []

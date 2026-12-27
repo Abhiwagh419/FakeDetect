@@ -1,10 +1,11 @@
 import io
 import os
+import shutil
 from datetime import datetime, timezone
 
 from PIL import Image
 
-from config import MODEL_INFO, ARTIFACTS_DIR
+from config import MODEL_INFO, ARTIFACTS_DIR, REPORTS_DIR, MAX_STORED_ANALYSES
 from services import model_service, image_analysis, metadata_service, forensic_service
 from utils.hashing import sha256_bytes, md5_bytes, generate_analysis_id
 
@@ -82,6 +83,28 @@ def run_full_analysis(file_bytes: bytes, filename: str, normalize_domain: bool =
         },
     }
     return result
+
+
+def remove_files(analysis_id: str):
+    """Delete the stored images and PDF for one analysis."""
+    shutil.rmtree(os.path.join(ARTIFACTS_DIR, analysis_id), ignore_errors=True)
+    try:
+        os.remove(os.path.join(REPORTS_DIR, f"{analysis_id}.pdf"))
+    except FileNotFoundError:
+        pass
+
+
+def prune_storage(keep: int = MAX_STORED_ANALYSES):
+    """Keep files for only the newest `keep` analyses (0 = keep all)."""
+    if keep <= 0:
+        return
+    folders = sorted(
+        (e for e in os.scandir(ARTIFACTS_DIR) if e.is_dir()),
+        key=lambda e: e.stat().st_mtime,
+        reverse=True,
+    )
+    for entry in folders[keep:]:
+        remove_files(entry.name)
 
 
 def _confidence_tier(confidence_pct: float) -> str:

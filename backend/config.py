@@ -7,6 +7,10 @@ REPORTS_DIR = os.path.join(BASE_DIR, "reports")
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "data", "artifacts")
 
 IMG_SIZE = 224
+# a small file can still decode into a huge bitmap and exhaust server memory
+MAX_IMAGE_PIXELS = int(os.environ.get("MAX_IMAGE_PIXELS", 25_000_000))
+# 0 = keep every analysis (local use). Set a number on small/ephemeral servers
+MAX_STORED_ANALYSES = int(os.environ.get("MAX_STORED_ANALYSES", 0))
 MAX_UPLOAD_MB = 15
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
