@@ -124,6 +124,8 @@ export async function getAnalysis(analysisId) {
 
 export async function deleteAnalysis(analysisId) {
   await local.remove(analysisId);
+  // also remove the server's copy; it may already be gone after a restart
+  await apiFetch(`/api/history/${analysisId}`, { method: "DELETE" }).catch(() => {});
   return { deleted: true, analysis_id: analysisId };
 }
 

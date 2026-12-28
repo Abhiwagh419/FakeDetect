@@ -81,7 +81,7 @@ Datasets:
 
 - [CIFAKE](https://www.kaggle.com/datasets/birdy654/cifake-real-and-ai-generated-synthetic-images): objects, animals, vehicles
 - [Real vs AI generated faces](https://www.kaggle.com/datasets/philosopher0808/real-vs-ai-generated-faces-dataset): human faces
-- [AI vs human generated](https://www.kaggle.com/datasets/alessandrasala79/ai-vs-human-generated-dataset): nature and scenes
+- [AI vs human generated](https://www.kaggle.com/datasets/alessandrasala79/ai-vs-human-generated-dataset): stock photos and generated versions of them
 - [AI-generated images vs real images](https://www.kaggle.com/datasets/tristanzhang32/ai-generated-images-vs-real-images): Stable Diffusion / MidJourney / DALL-E mix
 
 Because CIFAKE images are only 32x32, the training script adds resolution jitter, JPEG compression and blur augmentation so the model does not learn "sharp image = FAKE". The sampling from the three extra datasets is capped on purpose; `TRAINING_LOG.md` explains why.
@@ -215,7 +215,7 @@ The frontend has no automated tests.
 ## Known limitations
 
 - The model only knows the generators and image types in its training data. It can fail on images from other generators.
-- In my own informal check with ChatGPT-generated images (a small sample), 5 of 5 faces were classified FAKE (91-97% confidence), but 2 of 2 landscapes were classified REAL (95%+). Nature images from newer generators are not handled well yet.
+- In my own informal check with ChatGPT-generated images (a small sample), 5 of 5 faces were classified FAKE (91-97% confidence), but 2 of 2 landscapes were classified REAL (95%+). Nature images from newer generators are not handled well yet. This check ran while a since-removed resolution option was on by default, so treat it with caution.
 - Sharpness and noise are simple heuristics (Laplacian variance, high-frequency residual), not calibrated quality scores.
 - ELA and JPEG details are visual aids, not proof of manipulation. Missing EXIF is common for screenshots and re-saved images and says nothing about AI generation by itself.
 - Uploads are limited to 12 per minute per visitor. This slows casual spam but can be bypassed by forging headers.
@@ -228,3 +228,12 @@ The frontend has no automated tests.
 - Configurable confidence thresholds
 - More forensic signals (PRNU, copy-move detection)
 - A dataset covering nature images from modern generators
+
+## Documentation
+
+- [Model card](docs/MODEL_CARD.md): data, accuracy and limits
+- [Architecture](docs/ARCHITECTURE.md): how it works and why
+- [API](docs/API.md)
+- [Privacy and security](docs/PRIVACY_AND_SECURITY.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Training log](TRAINING_LOG.md) and [deployment](DEPLOY.md)

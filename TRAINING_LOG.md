@@ -126,8 +126,14 @@ v5 scores lower than v3 and v4 on its own test set, but that test set is larger 
 
 I adopted v5 as the deployed model.
 
+## Corrections added later
+
+- The "AI vs Human" set is a general Shutterstock photo set (about a third show people), not a nature collection.
+- WikiArt, part of the fourth set's real images, is artwork rather than photography.
+- The v5 real-world check was run while resolution-normalized inference was on by default in the page, and the setting was not recorded. That option has since been removed.
+
 ## Frontend
 
 1. First redesign: dark theme to a light, plain theme.
 2. Second redesign: dashboard style with an indigo accent, animated nav indicator, count-up numbers, staggered card animation, and corner brackets on the upload preview that flash green or red when the verdict comes back.
-3. `normalize_domain` was on by default in the UI before the v3 fix. The checkbox is still on by default; the training fix means it may no longer be needed, but I have not measured the difference.
+3. `normalize_domain` was on by default in the UI before the v3 fix. The checkbox has since been removed. The difference was never measured.
